@@ -148,7 +148,7 @@ function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
   suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage});
   selectedSuggestion=0;root.replaceChildren();
-  $('#search-hint').textContent='↑ ↓ Select · Enter Open · Ctrl+Enter New tab · Esc Close';
+  $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
   for(const [i,item] of suggestions.entries()){
     const row=el('div','suggestion');row.id='suggestion-'+i;row.setAttribute('role','option');
@@ -225,7 +225,13 @@ $('#search-input').addEventListener('keydown',event=>{
     event.preventDefault();if($('#suggestions').hidden){updateHint();return;}
     selectedSuggestion=(selectedSuggestion+(event.key==='ArrowDown'?1:-1)+suggestions.length)%suggestions.length;updateSelection();
   }
-  if(event.key==='Tab'&&!$('#suggestions').hidden&&suggestions[selectedSuggestion]?.fill){event.preventDefault();launch(suggestions[selectedSuggestion]);}
+  if(event.key==='Tab'&&!event.shiftKey&&!$('#suggestions').hidden){
+    const item=suggestions[selectedSuggestion], input=$('#search-input');
+    const completion=item?.fill || (['pinned','bookmark','frequent','url'].includes(item?.kind)?item.url:null);
+    if(completion && completion!==input.value){
+      event.preventDefault();input.value=completion;updateHint();
+    }
+  }
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();launch(suggestions[selectedSuggestion],true);}
 });
 $('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});

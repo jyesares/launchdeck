@@ -23,7 +23,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     }
   }
   for(const a of actions){
-    if(a.alias.toLowerCase()===lower.replace(/^@/,''))results.push({kind:'alias',id:a.id,title:a.name,detail:'Type a query after '+a.alias,fill:a.alias+' ',score:800});
+    if(a.alias.toLowerCase().startsWith(lower.replace(/^@/,'')) && lower.replace(/^@/,'').length>0)results.push({kind:'alias',id:a.id,title:a.name,detail:'Type a query after '+a.alias,fill:a.alias+' ',score:800});
     if(a.pattern==='number'&&/^\d+$/.test(q))search(a,q,300);
     if(a.pattern==='ticket'&&/^[a-z]+-\d+$/i.test(q))search(a,q,300);
   }

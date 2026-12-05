@@ -36,3 +36,5 @@ A browser-level verification is still required before describing this implementa
 - Configure a search with pattern `number`; type `12345` and verify the suggestion. `ticket` matches ABC-123.
 - Verify arrow keys, Enter, Ctrl+Enter, Escape and alias Tab completion.
 - Verify invalid protocols and credential-bearing URLs are not opened.
+
+- Verify Tab completes partial aliases and selected bookmark URLs without opening them; Shift+Tab and Tab without completion retain focus navigation.
