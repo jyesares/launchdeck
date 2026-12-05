@@ -1,2 +1,36 @@
-# launchdeck
-An open-source, local-first browser dashboard and universal action launcher. Your bookmarks, notes, tasks, custom searches and desktop workflows in one place.
+# LaunchDeck
+
+**Your browser. Your desktop. Your launchpad.**
+
+LaunchDeck is an open-source, local-first new-tab dashboard and universal action launcher.
+
+> **Status:** early browser MVP. The optional native agent and macOS support are planned, not implemented. No CI/CD is configured.
+
+## Features (browser MVP)
+
+- Chrome new-tab page replacement (Manifest V3)
+- Native Chrome bookmarks and frequently visited pages
+- Pinned sites
+- Quick notes and tasks
+- Custom URL-template search actions with short aliases (e.g. `ado 12345`)
+- Chrome Sync when available, with local storage fallback
+
+## Install from source
+
+1. Clone: `git clone https://github.com/jyesares/launchdeck.git`
+2. In Chrome open `chrome://extensions` and enable **Developer mode**.
+3. Choose **Load unpacked** and select `apps/browser-extension`.
+4. Open a new tab.
+
+No executables, package installs or build steps required for the initial version.
+
+## Project docs
+
+- [Product](docs/PRODUCT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Manual tests](docs/TESTING.md)
+- [Contributing](CONTRIBUTING.md)
+
+MIT licensed.

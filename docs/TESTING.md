@@ -1,0 +1,16 @@
+# Manual acceptance checks
+
+No CI/CD workflow or automated browser test runner is configured.
+
+1. Load `apps/browser-extension` using Chrome's **Load unpacked** and open a new tab.
+2. Add and remove a pinned site; confirm persistence in a fresh new tab.
+3. Enter a note, create/toggle/delete a task and confirm persistence.
+4. Confirm Chrome bookmarks appear and the filter works.
+5. Confirm most visited sites appear (or show a graceful empty state).
+6. Add a custom search action with `https://www.google.com/search?q=%s`, alias `g`, and submit `g hello world`.
+7. Verify malformed URLs, invalid aliases and duplicate aliases are rejected.
+8. Check keyboard focus, escape in dialogs, and responsive layout.
+9. Verify extension still works with Chrome Sync disabled; check storage status.
+10. If using a second computer, confirm best-effort sync without storing secrets.
+
+A browser-level verification is still required before describing this implementation as fully tested.
