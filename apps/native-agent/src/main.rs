@@ -1,12 +1,14 @@
 mod discovery;
+mod catalog;
+mod grants;
 use serde::Deserialize;
 use serde_json::{json,Value};
 use std::io::{self,Read,Write};
 const MAX:usize=65536;
-const ACTIONS:&[(&str,&str,&str)]=&[("calc","Calculator","calc.exe"),("notepad","Notepad","notepad.exe"),("explorer","File Explorer","explorer.exe")];
+pub const ACTIONS:&[(&str,&str,&str)]=&[("calc","Calculator","calc.exe"),("notepad","Notepad","notepad.exe"),("explorer","File Explorer","explorer.exe")];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Request{version:u32,op:String,id:Option<String>}
+struct Request{version:u32,op:String,id:Option<String>,alias:Option<String>}
 fn read_frame(r:&mut impl Read)->io::Result<Option<Vec<u8>>>{
  let mut h=[0;4];if r.read(&mut h[..1])?==0{return Ok(None)} r.read_exact(&mut h[1..])?;
  let n=u32::from_le_bytes(h) as usize;if n==0||n>MAX{return Err(io::Error::new(io::ErrorKind::InvalidData,"Invalid frame size"))}
@@ -15,10 +17,14 @@ fn read_frame(r:&mut impl Read)->io::Result<Option<Vec<u8>>>{
 fn handle(b:&[u8],launch:impl FnOnce(&str)->bool)->Value{
  let Ok(r)=serde_json::from_slice::<Request>(b) else{return json!({"ok":false,"error":"Invalid request"})};
  if r.version!=1{return json!({"ok":false,"error":"Unsupported version"})}
+ if r.alias.is_some() && r.op!="enable" {return json!({"ok":false,"error":"Unexpected alias"})}
  match (r.op.as_str(),r.id.as_deref()){
  ("discover",None)=>json!({"ok":true,"version":1,"candidates":discovery::discover()}),
- ("list",None)=>json!({"ok":true,"version":1,"actions":ACTIONS.iter().map(|(id,title,_)|json!({"id":id,"title":title})).collect::<Vec<_>>()}),
- ("launch",Some(id))=>match ACTIONS.iter().find(|(key,_,_)|*key==id){Some((_,_,exe)) if launch(exe)=>json!({"ok":true}),Some(_)=>json!({"ok":false,"error":"Launch failed"}),None=>json!({"ok":false,"error":"Action not approved"})},
+ ("catalog",None)=>grants::catalog(),
+ ("list",None)=>grants::list(),
+ ("enable",Some(id))=>grants::enable(id,r.alias.as_deref().unwrap_or("")),
+ ("disable",Some(id))=>grants::disable(id),
+ ("launch",Some(id))=>grants::launch(id,launch),
  _=>json!({"ok":false,"error":"Unsupported operation"})
  }
 }
@@ -42,8 +48,8 @@ fn main()->io::Result<()>{
 #[cfg(test)]
 mod tests{
  use super::*;
- #[test]fn list(){assert_eq!(handle(br#"{"version":1,"op":"list"}"#, |_|panic!())["actions"].as_array().unwrap().len(),3);}
- #[test]fn approved(){assert_eq!(handle(br#"{"version":1,"op":"launch","id":"calc"}"#,|e|e=="calc.exe")["ok"],true);}
+ #[test]fn invalid_op(){assert_eq!(handle(br#"{"version":1,"op":"invalid"}"#, |_|panic!())["ok"],false);}
+ #[test]fn invalid_alias(){assert_eq!(handle(br#"{"version":1,"op":"list","alias":"x"}"#, |_|panic!())["ok"],false);}
  #[test]fn unknown(){assert_eq!(handle(br#"{"version":1,"op":"launch","id":"cmd"}"#, |_|panic!())["ok"],false);}
  #[test]fn arguments(){assert_eq!(handle(br#"{"version":1,"op":"launch","id":"calc","args":[]}"#, |_|panic!())["ok"],false);}
  #[test]fn version(){assert_eq!(handle(br#"{"version":2,"op":"list"}"#, |_|panic!())["ok"],false);}
