@@ -1,0 +1,243 @@
+import { loadState, saveState } from './storage.js';
+
+const $ = selector => document.querySelector(selector);
+const result = await loadState();
+let state = result.state;
+let storageMode = result.mode;
+let bookmarkSites = [];
+let topSites = [];
+let noteTimer;
+let activeNoteId = state.notes[0]?.id;
+let saveQueue = Promise.resolve();
+const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
+const displayHost = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+const favicon = url => { try { return new URL(url).origin + '/favicon.ico'; } catch { return ''; } };
+const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
+const status = mode => { $('#storage-status').textContent = mode === 'sync' ? 'Chrome Sync' : mode === 'local' ? 'Saved locally' : 'Not saved'; };
+status(storageMode);
+function persist() {
+  const snapshot = structuredClone(state);
+  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot); status(storageMode); });
+  return saveQueue;
+}
+function isPinned(url) {
+  return state.pinned.some(p => safeUrl(p.url) === safeUrl(url));
+}
+function addPin(site) {
+  const url = safeUrl(site.url);
+  if (!url) return 'Use a valid HTTP(S) URL.';
+  if (isPinned(url)) return 'This site is already pinned.';
+  if (state.pinned.length >= 60) return 'Maximum of 60 pinned sites reached.';
+  state.pinned.push({id:id(), title:site.title?.trim() || displayHost(url), url});
+  refreshPins();
+}
+function refreshPins() {
+  renderPinned(); renderTopSites(); renderBookmarks($('#bookmark-filter').value); persist();
+}
+function pinButton(site) {
+  const pinned = isPinned(site.url);
+  const button = el('button', 'pin-toggle' + (pinned ? ' is-pinned' : ''));
+  button.type = 'button';
+  button.title = (pinned ? 'Unpin ' : 'Pin ') + (site.title || displayHost(site.url));
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-pressed', String(pinned));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d','M16 3l5 5-4 2-3 5v3l-2 2-4-4-5 5 5-5-4-4 2-2h3l5-3z');
+  svg.append(path); button.append(svg);
+  button.addEventListener('click', () => {
+    if (isPinned(site.url)) {
+      state.pinned = state.pinned.filter(p => safeUrl(p.url) !== safeUrl(site.url));
+      refreshPins();
+    } else {
+      const error = addPin(site);
+      if (error) window.alert(error);
+    }
+  });
+  return button;
+}
+function shortcut(site) {
+  const wrapper = el('div', 'shortcut');
+  const a = el('a', 'shortcut-link'); a.href = site.url; a.title = site.title || site.url; a.rel = 'noopener noreferrer';
+  const image = el('img', 'favicon'); image.src = favicon(site.url); image.alt = ''; image.loading = 'lazy';
+  a.append(image, el('span', 'shortcut-title', site.title || displayHost(site.url))); wrapper.append(a);
+  wrapper.append(pinButton(site));
+  return wrapper;
+}
+function renderPinned() {
+  const root = $('#pinned'); root.replaceChildren();
+  if (!state.pinned.length) root.append(el('p', 'empty', 'No pinned sites yet. Add the pages you use most.'));
+  for (const site of state.pinned) if (safeUrl(site.url)) root.append(shortcut(site));
+}
+function renderTopSites() {
+  const root = $('#top-sites'); root.replaceChildren();
+  if (!topSites.length) root.append(el('p', 'empty', 'Chrome did not return any frequently visited sites.'));
+  for (const site of topSites.slice(0, 12)) if (safeUrl(site.url)) root.append(shortcut(site));
+}
+function flatten(nodes, acc = []) {
+  for (const node of nodes) {
+    if (node.url && safeUrl(node.url)) acc.push({title:node.title, url:node.url});
+    if (node.children) flatten(node.children, acc);
+  }
+  return acc;
+}
+function renderBookmarks(filter = '') {
+  const root = $('#bookmarks'); root.replaceChildren();
+  const matches = bookmarkSites.filter(x => (x.title + ' ' + x.url).toLowerCase().includes(filter.toLowerCase())).slice(0, 30);
+  $('#bookmark-count').textContent = bookmarkSites.length + ' links';
+  if (!matches.length) root.append(el('p', 'empty', bookmarkSites.length ? 'No matching bookmarks.' : 'No bookmarks found or permission unavailable.'));
+  for (const site of matches) {
+    const link = el('a', 'bookmark'); link.href = site.url; link.rel = 'noopener noreferrer';
+    const img = el('img', 'small-favicon'); img.alt = ''; img.src = favicon(site.url);
+    const labels = el('div', 'bookmark-labels');
+    labels.append(el('span', '', site.title || displayHost(site.url)), el('small', '', displayHost(site.url)));
+    link.append(img, labels);
+    const row = el('div', 'bookmark-row'); row.append(link, pinButton(site)); root.append(row);
+  }
+}
+function renderTasks() {
+  const root = $('#tasks'); root.replaceChildren();
+  $('#task-count').textContent = state.tasks.filter(x => !x.done).length + ' remaining';
+  if (!state.tasks.length) root.append(el('p', 'empty', 'No tasks. Enjoy your clear list!'));
+  for (const task of state.tasks) {
+    const row = el('div', 'task' + (task.done ? ' completed' : ''));
+    const checkbox = el('button','task-check',task.done ? '✓' : '');
+    checkbox.type = 'button'; checkbox.setAttribute('role','checkbox'); checkbox.setAttribute('aria-checked',String(Boolean(task.done))); checkbox.setAttribute('aria-label','Complete '+task.title);
+    checkbox.addEventListener('click', () => { task.done = !task.done; checkbox.textContent = task.done ? '✓' : ''; checkbox.setAttribute('aria-checked',String(task.done)); row.classList.toggle('completed',task.done); $('#task-count').textContent = state.tasks.filter(x => !x.done).length + ' remaining'; persist(); });
+    const label = el('span', 'task-title', task.title);
+    const remove = el('button', 'task-remove', '×'); remove.type = 'button'; remove.setAttribute('aria-label','Delete '+task.title);
+    remove.addEventListener('click', () => { state.tasks = state.tasks.filter(t => t.id !== task.id); renderTasks(); persist(); });
+    row.append(checkbox,label,remove); root.append(row);
+  }
+}
+function activeAction() { return state.actions.find(a => a.id === state.preferredAction) || state.actions[0]; }
+function parseSearch(text) {
+  const input = text.trim();
+  const split = input.match(/^@?([^\s]+)\s+(.+)$/);
+  const explicit = split && state.actions.find(a => a.alias.toLowerCase() === split[1].toLowerCase());
+  return { action:explicit || activeAction(), query:explicit ? split[2].trim() : input };
+}
+function renderActions() {
+  const root = $('#engines'); root.replaceChildren();
+  for (const action of state.actions) {
+    const button = el('button','engine'+(state.preferredAction === action.id ? ' active' : ''),action.name);
+    button.type = 'button'; button.title = action.name + ' (' + action.alias + ')';
+    button.addEventListener('click', () => { state.preferredAction = action.id; renderActions(); updateHint(); persist(); $('#search-input').focus(); });
+    root.append(button);
+  }
+}
+function updateHint() {
+  const { action, query } = parseSearch($('#search-input').value);
+  $('#search-hint').textContent = action ? `↵ ${query ? 'Search “'+query+'”' : 'Ready to search'} with ${action.name} · alias: ${action.alias}` : 'Add a search action.';
+}
+function validateAction(data, existingId) {
+  if (!data.name.trim() || !/^[a-z0-9_-]{1,24}$/i.test(data.alias)) return 'Provide a name and a valid short alias.';
+  if (state.actions.some(a => a.alias.toLowerCase() === data.alias.toLowerCase() && a.id !== existingId)) return 'Alias already in use.';
+  if (!data.template.includes('%s') || !safeUrl(data.template.replaceAll('%s', 'example'))) return 'Use an HTTP(S) URL containing %s.';
+  return null;
+}
+function showModal(title, inputFields, save) {
+  $('#modal-title').textContent = title; $('#modal-error').textContent = '';
+  const root = $('#modal-fields'); root.replaceChildren();
+  for (const field of inputFields) {
+    const label = el('label','field'); label.append(el('span','',field.label));
+    const input = el('input'); input.name = field.key; input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = true;
+    label.append(input); root.append(label);
+  }
+  $('#modal-form').onsubmit = event => {
+    event.preventDefault();
+    const message = save(Object.fromEntries(new FormData($('#modal-form'))));
+    if (message) { $('#modal-error').textContent = message; return; }
+    $('#modal').close();
+  };
+  $('#modal').showModal(); root.querySelector('input')?.focus();
+}
+function editAction(existing = null) {
+  showModal(existing ? 'Edit '+existing.name : 'Add search action', [
+    {key:'name',label:'Name',value:existing?.name,placeholder:'Azure DevOps'},
+    {key:'alias',label:'Alias',value:existing?.alias,placeholder:'ado'},
+    {key:'template',label:'URL template (%s)',value:existing?.template,placeholder:'https://example.com/search?q=%s'}
+  ], data => {
+    const error = validateAction(data, existing?.id); if (error) return error;
+    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim()};
+    state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
+    renderActions(); updateHint(); persist();
+  });
+}
+function manageActions() {
+  const dialog = $('#modal'); const root = $('#modal-fields'); root.replaceChildren();
+  $('#modal-title').textContent = 'Manage search actions'; $('#modal-error').textContent = '';
+  const list = el('div','actions-list');
+  for (const action of state.actions) {
+    const row = el('div','action-manage-row'); const details = el('div');
+    details.append(el('strong','',action.name+' · '+action.alias),el('small','',action.template));
+    const edit = el('button','subtle','Edit'); edit.type='button'; edit.addEventListener('click',()=>{dialog.close();editAction(action);});
+    const remove = el('button','subtle danger','Delete'); remove.type='button'; remove.disabled=state.actions.length===1;
+    remove.addEventListener('click',()=>{state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();dialog.close();manageActions();});
+    row.append(details,edit,remove); list.append(row);
+  }
+  const add=el('button','primary','+ Add search action'); add.type='button'; add.addEventListener('click',()=>{dialog.close();editAction();});
+  root.append(list,add); $('#modal-form').onsubmit=event=>event.preventDefault(); dialog.showModal();
+}
+$('#modal-cancel').addEventListener('click',()=>$('#modal').close());
+$('#manage-engines').addEventListener('click',manageActions);
+$('#add-pin').addEventListener('click',()=>showModal('Pin a site',[
+  {key:'title',label:'Name',placeholder:'My dashboard'},
+  {key:'url',label:'URL',placeholder:'https://example.com'}
+],data=>addPin(data)));
+$('#search-input').addEventListener('input',updateHint);
+$('#search-form').addEventListener('submit',event=>{
+  event.preventDefault();const {action,query}=parseSearch($('#search-input').value);
+  if (!action || !query) return;
+  const target=safeUrl(action.template.replaceAll('%s',encodeURIComponent(query)));
+  if(target) window.location.assign(target);
+});
+$('#task-form').addEventListener('submit',event=>{
+  event.preventDefault();const input=$('#task-input');const title=input.value.trim();if(!title)return;
+  state.tasks.unshift({id:id(),title,done:false});input.value='';renderTasks();persist();
+});
+function activeNote() { return state.notes.find(n=>n.id===activeNoteId); }
+function renderNoteTabs() {
+  const root = $('#note-tabs'); root.replaceChildren();
+  for (const note of state.notes) {
+    const button = el('button','note-tab'+(note.id===activeNoteId?' active':''),note.title || 'Untitled');
+    button.type='button'; button.setAttribute('aria-pressed',String(note.id===activeNoteId));
+    button.addEventListener('click',()=>{activeNoteId=note.id;renderNotes();});
+    root.append(button);
+  }
+}
+function renderNotes() {
+  const note=activeNote(); renderNoteTabs();
+  $('#note-title').value=note?.title || '';
+  $('#note').value=note?.body || '';
+  for(const selector of ['#note-title','#note','#delete-note']) $(selector).disabled=!note;
+  $('#note').placeholder=note?'Capture a thought…':'Create a note to get started.';
+}
+function scheduleNoteSave() {
+  $('#note-status').textContent='Saving…'; clearTimeout(noteTimer);
+  noteTimer=setTimeout(async()=>{await persist();$('#note-status').textContent=storageMode==='memory'?'Not saved':'Saved';},350);
+}
+$('#new-note').addEventListener('click',()=>{
+  const note={id:id(),title:'Untitled',body:''};state.notes.push(note);activeNoteId=note.id;renderNotes();persist();$('#note-title').focus();$('#note-title').select();
+});
+$('#delete-note').addEventListener('click',()=>{
+  const note=activeNote();if(!note)return;
+  if((note.body.trim() || note.title!=='Untitled') && !window.confirm('Delete this note?'))return;
+  const index=state.notes.indexOf(note);state.notes.splice(index,1);activeNoteId=state.notes[Math.min(index,state.notes.length-1)]?.id;renderNotes();persist();
+});
+$('#note-title').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.title=$('#note-title').value;renderNoteTabs();scheduleNoteSave();});
+$('#note').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.body=$('#note').value;scheduleNoteSave();});
+renderNotes();
+$('#bookmark-filter').addEventListener('input',event=>renderBookmarks(event.target.value));
+function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
+clock();setInterval(clock,30000);
+renderPinned();renderTasks();renderActions();updateHint();
+try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
+async function refreshBookmarks(){try{bookmarkSites=flatten(await chrome.bookmarks.getTree());}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
+await refreshBookmarks();
+chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
+chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
+chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
