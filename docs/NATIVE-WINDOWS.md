@@ -47,3 +47,7 @@ After removing all registrations, delete the installed files in LOCALAPPDATA/Lau
 ## Development
 
 Run node --test tests/*.test.mjs and cargo test --manifest-path apps/native-agent/Cargo.toml. Generate and commit Cargo.lock after the first successful build. No CI/CD.
+
+## Antivirus compatibility (release blocker)
+
+Windows testing confirmed functional operation of the optimized agent. Norton previously reported IDP.Generic via behavioral protection and later displayed a suspicious-file notification after disconnecting; the latter was not found in security history. Causation and false-positive status remain unverified. Do not disable antivirus or add exclusions. Keep native integration disconnected pending investigation. Public agent distribution requires security review, vendor submission where appropriate, and validation on a clean Windows installation with antivirus enabled.
