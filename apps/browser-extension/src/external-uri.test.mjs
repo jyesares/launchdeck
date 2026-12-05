@@ -25,7 +25,7 @@ test('parameterized routes encode input and validate final URI',()=>{
  assert.equal(expandExternal('spotify:search:%s','\nfoo\nbar'),null);
 });
 test('enabled parameterized app resolves by alias',()=>{
- const apps=catalogApps([]);const app=apps.find(a=>a.id==='spotify-search');
+ const apps=catalogApps([{id:'music',title:'Music',alias:'spotify',url:'spotify:search:%s',enabled:false}]);const app=apps[0];
  assert.equal(app.enabled,false);
  assert.equal(resolve('spotify reggae',{protocolApps:apps}).length,0);
  app.enabled=true;
@@ -33,14 +33,12 @@ test('enabled parameterized app resolves by alias',()=>{
  assert.equal(resolve('spotify',{protocolApps:apps})[0].fill,'spotify ');
 });
 
-test('deleted presets stay removed and edited presets retain their values',()=>{
- const initial=catalogApps([]);
- const edited=initial.map(a=>a.id==='spotify-search'?{...a,title:'Music',alias:'music',enabled:true}:a);
- const restored=catalogApps(edited.filter(a=>a.id!=='cs2'),['cs2']);
- assert.equal(restored.some(a=>a.id==='cs2'),false);
- assert.equal(restored.find(a=>a.id==='spotify-search').title,'Music');
- assert.equal(resolve('music reggae',{protocolApps:restored})[0].url,'spotify:search:reggae');
- assert.equal(catalogApps(restored,['cs2']).some(a=>a.id==='cs2'),false);
+test('empty catalog and persistence of user configured apps',()=>{
+ assert.deepEqual(catalogApps([]),[]);
+ const app={id:'music',title:'Music',alias:'music',url:'spotify:search:%s',enabled:true};
+ assert.deepEqual(catalogApps([app]),[app]);
+ assert.deepEqual(catalogApps([app],['music']),[]);
+ assert.equal(resolve('music reggae',{protocolApps:catalogApps([app])})[0].url,'spotify:search:reggae');
 });
 
 import {customStaticUrl,approvedAppUrl} from './launcher.mjs';
