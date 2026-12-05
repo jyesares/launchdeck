@@ -339,12 +339,12 @@ chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
 
-const nativeButton=el('button','subtle','Connect native agent');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
+const nativeButton=el('button','subtle','Native apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 let nativeConnected=false;
 async function refreshNative(){try{
  nativeConnected=await chrome.permissions.contains({permissions:['nativeMessaging']});
- native=await nativeActions();nativeButton.textContent=nativeConnected?'Native apps ('+native.length+')':'Connect native agent';updateHint();
-}catch(e){nativeConnected=false;native=[];nativeButton.textContent='Retry native agent';updateHint();$('#search-hint').textContent='Native agent: '+e.message;}}
+ native=await nativeActions();nativeButton.textContent=nativeConnected?'Native apps ('+native.length+')':'Native apps';updateHint();
+}catch(e){nativeConnected=false;native=[];nativeButton.textContent='Native apps';updateHint();}}
 async function manageNative(){
  const response=await nativeRequest('catalog');
  const dialog=document.createElement('dialog');dialog.className='native-manager';
@@ -378,9 +378,19 @@ async function manageNative(){
  }
  all.addEventListener('click',()=>{onlyEnabled=false;render();});enabled.addEventListener('click',()=>{onlyEnabled=true;render();});auxiliary.addEventListener('click',()=>{showAux=!showAux;render();});
  filters.append(all,enabled,auxiliary,count);search.addEventListener('input',render);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
- const footer=el('div','native-footer');footer.append(el('span','native-muted','Permissions are stored on this device.'),close);
+ const footer=el('div','native-footer'), disconnect=el('button','subtle','Disconnect');disconnect.addEventListener('click',async()=>{try{await chrome.permissions.remove({permissions:['nativeMessaging']});await refreshNative();if(!nativeConnected)dialog.close();else status.textContent='Could not disconnect';}catch(e){status.textContent=e.message;}});footer.append(el('span','native-muted','Permissions are stored on this device.'),disconnect,close);
  dialog.append(heading,subtitle,search,filters,list,status,footer);document.body.append(dialog);render();dialog.showModal();
 }
-nativeButton.addEventListener('click',async()=>{try{if(await chrome.permissions.request({permissions:['nativeMessaging']})){await refreshNative();if(nativeConnected)await manageNative();}}catch(e){$('#search-hint').textContent='Native agent: '+e.message;}});
+async function nativeSetup(){
+ const dialog=document.createElement('dialog');dialog.className='native-manager';
+ const title=el('h2','','Native apps'), description=el('p','','Optional integration for launching installed Windows applications. LaunchDeck works without it.');
+ const status=el('p','native-muted',''), connect=el('button','subtle','Connect'), close=el('button','subtle','Not now'), disconnect=el('button','subtle','Remove permission');
+ const docs=el('a','','Installation instructions');docs.href='https://github.com/jyesares/launchdeck/blob/feat/native-agent-windows/docs/NATIVE-WINDOWS.md';docs.target='_blank';docs.rel='noopener noreferrer';
+ disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});
+ connect.addEventListener('click',async()=>{try{if(!await chrome.permissions.request({permissions:['nativeMessaging']})){status.textContent='Permission not granted. You can continue without native apps.';return;}await refreshNative();if(nativeConnected){dialog.close();await manageNative();}else{disconnect.hidden=false;status.textContent='Agent unavailable. Install the optional agent and try again.';}}catch(e){status.textContent=e.message;}});
+ disconnect.addEventListener('click',async()=>{try{await chrome.permissions.remove({permissions:['nativeMessaging']});await refreshNative();disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});status.textContent=disconnect.hidden?'Permission removed.':'Permission remains active.';}catch(e){status.textContent=e.message;}});
+ const footer=el('div','native-footer');footer.append(disconnect,connect,close);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());dialog.append(title,description,docs,status,footer);document.body.append(dialog);dialog.showModal();
+}
+nativeButton.addEventListener('click',async()=>{try{await refreshNative();if(nativeConnected)await manageNative();else await nativeSetup();}catch(e){await nativeSetup();}});
 chrome.permissions.onRemoved.addListener(refreshNative);
 refreshNative();
