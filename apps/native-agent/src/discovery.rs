@@ -52,3 +52,25 @@ mod tests{
  assert_eq!(result.len(),1);assert_eq!(result[0].title,"Editor");
  }
 }
+
+#[cfg(windows)]
+pub fn valid_shortcut(path:&Path)->bool{
+ use std::os::windows::fs::MetadataExt;
+ if !path.extension().and_then(|s|s.to_str()).is_some_and(|s|s.eq_ignore_ascii_case("lnk")){return false}
+ for key in ["APPDATA","ProgramData"]{
+  let Some(base)=std::env::var_os(key) else{continue};
+  let root=PathBuf::from(base).join("Microsoft").join("Windows").join("Start Menu").join("Programs");
+  let Ok(relative)=path.strip_prefix(&root) else{continue};
+  if relative.components().count()>9{continue}
+  let mut current=root;let mut valid=true;
+  for component in relative.components(){
+   let std::path::Component::Normal(part)=component else{valid=false;break};
+   current.push(part);
+   match std::fs::symlink_metadata(&current){Ok(m) if m.file_attributes()&0x400==0=>{},_=>{valid=false;break}}
+  }
+  if valid&&current.is_file(){return true}
+ }
+ false
+}
+#[cfg(not(windows))]
+pub fn valid_shortcut(_: &Path)->bool{false}
