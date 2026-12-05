@@ -51,3 +51,7 @@ Run node --test tests/*.test.mjs and cargo test --manifest-path apps/native-agen
 ## Antivirus compatibility (release blocker)
 
 Windows testing confirmed functional operation of the optimized agent. Norton previously reported IDP.Generic via behavioral protection and later displayed a suspicious-file notification after disconnecting; the latter was not found in security history. Causation and false-positive status remain unverified. Do not disable antivirus or add exclusions. Keep native integration disconnected pending investigation. Public agent distribution requires security review, vendor submission where appropriate, and validation on a clean Windows installation with antivirus enabled.
+
+## External application links without the agent
+
+The launcher accepts explicit `steam://run/<app-id>`, `steam://rungameid/<app-id>`, `steam://store/<app-id>` and `vscode://settings/<setting>` routes. A confirmation precedes browser navigation. The browser and OS control handler availability and may prompt again. No native messaging permission is required. Other schemes, arbitrary arguments and local file routes are not supported. Opera runtime validation is pending.
