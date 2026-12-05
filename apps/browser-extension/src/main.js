@@ -339,7 +339,7 @@ chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
 
-const nativeButton=el('button','subtle','Connect native agent');nativeButton.type='button';$('#manage-engines').before(nativeButton);
+const nativeButton=el('button','subtle','Connect native agent');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 let nativeConnected=false;
 async function refreshNative(){try{
  nativeConnected=await chrome.permissions.contains({permissions:['nativeMessaging']});
