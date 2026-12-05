@@ -55,3 +55,5 @@ Windows testing confirmed functional operation of the optimized agent. Norton pr
 ## External application links without the agent
 
 The launcher accepts explicit `steam://run/<app-id>`, `steam://rungameid/<app-id>`, `steam://store/<app-id>` and `vscode://settings/<setting>` routes. A confirmation precedes browser navigation. The browser and OS control handler availability and may prompt again. No native messaging permission is required. Other schemes, arbitrary arguments and local file routes are not supported. Opera runtime validation is pending.
+
+The Apps manager supports device-local static links and parameterized routes using one `%s` placeholder in an approved parameter position. Spotify search (`spotify:search:%s`) and Steam game launch (`steam://run/%s`) are disabled-by-default presets. The final URI is validated and confirmed before navigation. Spotify handler compatibility is pending Windows/Opera testing. New schemes still require a reviewed route policy; arbitrary schemes are not supported.
