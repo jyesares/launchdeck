@@ -1,4 +1,4 @@
-import { loadState, saveState } from './storage.js';
+import { loadState, saveState, storageUsage } from './storage.js';
 import { resolve } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
@@ -16,7 +16,14 @@ const safeUrl = candidate => { try { const u = new URL(candidate); return ['http
 const displayHost = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 const favicon = url => { try { return new URL(url).origin + '/favicon.ico'; } catch { return ''; } };
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
-const status = mode => { $('#storage-status').textContent = mode === 'sync' ? 'Chrome Sync' : mode === 'local' ? 'Saved locally' : 'Not saved'; };
+const status = async mode => {
+  const node=$('#storage-status');
+  const label=mode==='sync'?'Chrome Sync':mode==='local'?'Saved locally':'Not saved';
+  node.textContent=label;
+  const usage=await storageUsage();
+  if(usage.sync!==null)node.textContent=label+' · '+(usage.sync/1024).toFixed(1)+' / '+(usage.limit/1024).toFixed(0)+' KiB';
+  node.title=usage.local===null?'Storage usage unavailable':'Local storage: '+usage.local+' bytes. Sync usage includes all extension keys.';
+};
 status(storageMode);
 function persist() {
   const snapshot = structuredClone(state);

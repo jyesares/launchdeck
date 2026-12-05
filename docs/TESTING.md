@@ -46,3 +46,12 @@ A browser-level verification is still required before describing this implementa
 - Reject credentials, non-HTTP(S) URLs, hostname selections and partial percent escapes. Editing the example invalidates the preview.
 - Cancel at either step; no action should be saved. Existing manual editor remains available.
 - Run `node --test tests/action-builder.test.mjs` locally.
+
+## Storage v2
+
+- Before upgrading, export a private backup of the legacy local and sync state. Do not share its contents.
+- Reload with existing notes, tasks, pins and actions; verify all survive, including ordering and preferred action.
+- Create a note exceeding 8 KiB, reload, verify the full text and other records. Check the sync usage indicator.
+- Modify one task and verify only changed keys are written; delete a record and verify it stays deleted after reload.
+- Simulate quota exhaustion or sync failure; verify local backup survives and status shows Saved locally. Reduce data and save again to retry sync.
+- Run node --test tests/*.test.mjs locally. Concurrent edits across tabs/devices are not conflict-resolved in this phase.

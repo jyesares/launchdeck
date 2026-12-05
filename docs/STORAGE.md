@@ -1,0 +1,3 @@
+# Storage v2
+
+Records use independent keys with Unicode-safe JSON chunks and paged order metadata. Local snapshot is written before sync; pending local data takes precedence on reload. Sync writes only changed keys, then removes obsolete keys. Legacy sync key is removed after successful migration; legacy local data is retained. Quota preflight includes unrelated keys and the legacy key. If total quota or write rate is exceeded, the complete state remains local until a later successful save. No new permissions. Sync is best effort, not transactional across devices; concurrent tab/device edits remain last-writer-wins and partial remote delivery may temporarily require the local backup. No CI/CD.
