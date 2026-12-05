@@ -12,7 +12,7 @@ export function normalizeApps(raw){
  const seen=new Set();
  return raw.slice(0,100).filter(a=>a&&typeof a.id==='string'&&/^[a-z0-9-]{1,80}$/.test(a.id)&&typeof a.title==='string'&&a.title.trim().length>0&&a.title.length<=100&&typeof a.alias==='string'&&/^[a-z0-9_-]{1,32}$/i.test(a.alias)&&templateExample(a.url)&&!seen.has(a.id)&&seen.add(a.id)).map(a=>({id:a.id,title:a.title.trim(),alias:a.alias.toLowerCase(),url:a.url,enabled:a.enabled===true}));
 }
-export function catalogApps(raw){
+export function catalogApps(raw,removed=[]){
  const saved=normalizeApps(raw);
- return [...presets.map(p=>saved.find(a=>a.id===p.id)||{...p,enabled:false}),...saved.filter(a=>!presets.some(p=>p.id===a.id))];
+ return [...presets.filter(p=>!removed.includes(p.id)).map(p=>saved.find(a=>a.id===p.id)||{...p,enabled:false}),...saved.filter(a=>!removed.includes(a.id)&&!presets.some(p=>p.id===a.id))];
 }
