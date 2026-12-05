@@ -81,3 +81,14 @@ dialog::backdrop { background: #060c14c7; }
 @media (max-width: 940px) { .columns { grid-template-columns: 1fr 1fr; } .panel:last-child { grid-column: span 2; } }
 @media (max-width: 620px) { .shell { padding: 20px 14px; } .hero { padding: 17px; } .columns { grid-template-columns: 1fr; } .panel:last-child { grid-column: auto; } .topbar { gap: 15px; align-items: flex-start; } .topright { flex-direction: column-reverse; align-items: flex-end; } .engine-row { flex-wrap: wrap; } .shortcut-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (prefers-reduced-motion: no-preference) { .shortcut-link,.primary,.subtle { transition: background .15s, border-color .15s; } }
+
+/* Direct pin controls: visible on touch and keyboard as well as hover. */
+.pin-toggle { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; background: #202b3b; color: #a8b7c9; border: 1px solid #40526b; border-radius: 8px; }
+.pin-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.pin-toggle.is-pinned { color: #a4d0ff; background: #365679; }
+.pin-toggle.is-pinned svg { fill: currentColor; }
+.pin-toggle:hover,.pin-toggle:focus-visible { border-color: #a4d0ff; outline-offset: 2px; }
+.shortcut > .pin-toggle { position: absolute; top: 5px; right: 5px; }
+.shortcut-link { padding-top: 24px; }
+.bookmark-row { display: flex; align-items: center; gap: 5px; }
+.bookmark-row .bookmark { flex: 1; min-width: 0; }

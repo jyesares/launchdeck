@@ -14,3 +14,10 @@ No CI/CD workflow or automated browser test runner is configured.
 10. If using a second computer, confirm best-effort sync without storing secrets.
 
 A browser-level verification is still required before describing this implementation as fully tested.
+
+## Direct pinning
+
+- Pin a frequently visited site and a bookmark using their pin buttons; confirm both appear in Pinned.
+- Unpin from any section and confirm all matching indicators update.
+- Attempt to add the same URL manually; verify duplicate rejection.
+- Reload the dashboard and verify persistence.

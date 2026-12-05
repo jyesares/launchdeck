@@ -20,22 +20,56 @@ function persist() {
   saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot); status(storageMode); });
   return saveQueue;
 }
-function shortcut(site, removable = false) {
+function isPinned(url) {
+  return state.pinned.some(p => safeUrl(p.url) === safeUrl(url));
+}
+function addPin(site) {
+  const url = safeUrl(site.url);
+  if (!url) return 'Use a valid HTTP(S) URL.';
+  if (isPinned(url)) return 'This site is already pinned.';
+  if (state.pinned.length >= 60) return 'Maximum of 60 pinned sites reached.';
+  state.pinned.push({id:id(), title:site.title?.trim() || displayHost(url), url});
+  refreshPins();
+}
+function refreshPins() {
+  renderPinned(); renderTopSites(); renderBookmarks($('#bookmark-filter').value); persist();
+}
+function pinButton(site) {
+  const pinned = isPinned(site.url);
+  const button = el('button', 'pin-toggle' + (pinned ? ' is-pinned' : ''));
+  button.type = 'button';
+  button.title = (pinned ? 'Unpin ' : 'Pin ') + (site.title || displayHost(site.url));
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-pressed', String(pinned));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d','M16 3l5 5-4 2-3 5v3l-2 2-4-4-5 5 5-5-4-4 2-2h3l5-3z');
+  svg.append(path); button.append(svg);
+  button.addEventListener('click', () => {
+    if (isPinned(site.url)) {
+      state.pinned = state.pinned.filter(p => safeUrl(p.url) !== safeUrl(site.url));
+      refreshPins();
+    } else {
+      const error = addPin(site);
+      if (error) window.alert(error);
+    }
+  });
+  return button;
+}
+function shortcut(site) {
   const wrapper = el('div', 'shortcut');
   const a = el('a', 'shortcut-link'); a.href = site.url; a.title = site.title || site.url; a.rel = 'noopener noreferrer';
   const image = el('img', 'favicon'); image.src = favicon(site.url); image.alt = ''; image.loading = 'lazy';
   a.append(image, el('span', 'shortcut-title', site.title || displayHost(site.url))); wrapper.append(a);
-  if (removable) {
-    const remove = el('button', 'remove-pin', '×'); remove.type = 'button'; remove.title = 'Unpin'; remove.setAttribute('aria-label', 'Unpin ' + site.title);
-    remove.addEventListener('click', () => { state.pinned = state.pinned.filter(p => p.id !== site.id); renderPinned(); persist(); });
-    wrapper.append(remove);
-  }
+  wrapper.append(pinButton(site));
   return wrapper;
 }
 function renderPinned() {
   const root = $('#pinned'); root.replaceChildren();
   if (!state.pinned.length) root.append(el('p', 'empty', 'No pinned sites yet. Add the pages you use most.'));
-  for (const site of state.pinned) if (safeUrl(site.url)) root.append(shortcut(site, true));
+  for (const site of state.pinned) if (safeUrl(site.url)) root.append(shortcut(site));
 }
 function renderTopSites() {
   const root = $('#top-sites'); root.replaceChildren();
@@ -59,7 +93,8 @@ function renderBookmarks(filter = '') {
     const img = el('img', 'small-favicon'); img.alt = ''; img.src = favicon(site.url);
     const labels = el('div', 'bookmark-labels');
     labels.append(el('span', '', site.title || displayHost(site.url)), el('small', '', displayHost(site.url)));
-    link.append(img, labels); root.append(link);
+    link.append(img, labels);
+    const row = el('div', 'bookmark-row'); row.append(link, pinButton(site)); root.append(row);
   }
 }
 function renderTasks() {
@@ -150,7 +185,7 @@ $('#manage-engines').addEventListener('click',manageActions);
 $('#add-pin').addEventListener('click',()=>showModal('Pin a site',[
   {key:'title',label:'Name',placeholder:'My dashboard'},
   {key:'url',label:'URL',placeholder:'https://example.com'}
-],data=>{const url=safeUrl(data.url);if(!url)return 'Use a valid HTTP(S) URL.';state.pinned.push({id:id(),title:data.title.trim(),url});renderPinned();persist();}));
+],data=>addPin(data)));
 $('#search-input').addEventListener('input',updateHint);
 $('#search-form').addEventListener('submit',event=>{
   event.preventDefault();const {action,query}=parseSearch($('#search-input').value);
