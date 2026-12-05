@@ -385,11 +385,11 @@ async function nativeSetup(){
  const dialog=document.createElement('dialog');dialog.className='native-manager';
  const title=el('h2','','Native apps'), description=el('p','','Optional integration for launching installed Windows applications. LaunchDeck works without it.');
  const status=el('p','native-muted',''), connect=el('button','subtle','Connect'), close=el('button','subtle','Not now'), disconnect=el('button','subtle','Remove permission');
- const docs=el('a','','Installation instructions');docs.href='https://github.com/jyesares/launchdeck/blob/feat/native-agent-windows/docs/NATIVE-WINDOWS.md';docs.target='_blank';docs.rel='noopener noreferrer';
+ const docs=el('a','','Windows agent releases');docs.href='https://github.com/jyesares/launchdeck/releases';docs.target='_blank';docs.rel='noopener noreferrer';
  disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});
  connect.addEventListener('click',async()=>{try{if(!await chrome.permissions.request({permissions:['nativeMessaging']})){status.textContent='Permission not granted. You can continue without native apps.';return;}await refreshNative();if(nativeConnected){dialog.close();await manageNative();}else{disconnect.hidden=false;status.textContent='Agent unavailable. Install the optional agent and try again.';}}catch(e){status.textContent=e.message;}});
  disconnect.addEventListener('click',async()=>{try{await chrome.permissions.remove({permissions:['nativeMessaging']});await refreshNative();disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});status.textContent=disconnect.hidden?'Permission removed.':'Permission remains active.';}catch(e){status.textContent=e.message;}});
- const footer=el('div','native-footer');footer.append(disconnect,connect,close);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());dialog.append(title,description,docs,status,footer);document.body.append(dialog);dialog.showModal();
+ const footer=el('div','native-footer');footer.append(disconnect,connect,close);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());dialog.append(title,description,docs,el('p','native-muted','The installer will be available with the Windows agent release.'),status,footer);document.body.append(dialog);dialog.showModal();
 }
 nativeButton.addEventListener('click',async()=>{try{await refreshNative();if(nativeConnected)await manageNative();else await nativeSetup();}catch(e){await nativeSetup();}});
 chrome.permissions.onRemoved.addListener(refreshNative);
