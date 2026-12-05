@@ -419,6 +419,7 @@ async function manageApps(){
   if(!list.children.length)list.append(el('p','native-muted','No matching applications.'));
  }
  const add=el('button','subtle','Add custom application');
+ add.style.marginTop='12px';add.style.marginBottom='8px';add.style.minHeight='36px';add.style.padding='8px 14px';
  function openEditor(existing){
   if(busy)return;
   const editor=document.createElement('dialog');editor.className='native-manager';
