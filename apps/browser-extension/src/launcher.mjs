@@ -10,6 +10,17 @@ export function externalUrl(value){
  if(/^vscode:\/\/settings\/[a-z0-9._-]+$/i.test(value))return value;
  return null;
 }
+// Custom routes are exact, local user approvals, never generic scheme permissions.
+export function customStaticUrl(value){
+ if(typeof value!=='string'||value.length>512||!/^([a-z][a-z0-9+.-]{1,39}):[a-z0-9/@._~+-]+$/i.test(value))return null;
+ const scheme=value.split(':')[0].toLowerCase();
+ if(/^(?:https?|file|javascript|data|blob|filesystem|about|view-source|vbscript|shell|search|search-ms|mshta|ms-msdt|ms-officecmd|ms-appinstaller|ms-settings|ms-windows-store|steam|spotify|vscode|vscode-insiders|mailto|tel|sms|ftp|smb|intent|magnet|powershell|cmd|resource|jar|ws|wss|opera|edge|brave|firefox|safari|chrome|chromium|devtools)(?:$|-)/.test(scheme)||scheme.startsWith('ms-'))return null;
+ if(value.includes('..'))return null;
+ return value;
+}
+export function approvedAppUrl(app){
+ return templateExample(app.url)||(app.approvedUri===app.url?customStaticUrl(app.url):null);
+}
 export function templateExample(template){
  if(typeof template!=='string')return null;
  if(!template.includes('%s'))return externalUrl(template);
@@ -38,7 +49,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   for(const a of native){if(a.id===lower||a.title.toLowerCase().includes(lower)||(a.alias&&a.alias.toLowerCase().startsWith(lower)))results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
   const external=externalUrl(q);
   if(external)return [{kind:'external',id:external,title:'Open external application',detail:external,url:external,score:1000}];
-  for(const a of protocolApps){if(a.enabled&&templateExample(a.url)&&(a.alias.toLowerCase().startsWith(lower)||a.title.toLowerCase().includes(lower)))results.push(a.url.includes('%s')?{kind:'alias',id:a.id,title:a.title,detail:'Type a parameter after '+a.alias,fill:a.alias+' ',score:960}:{kind:'external',id:a.id,title:a.title,detail:a.url,url:a.url,score:960});}
+  for(const a of protocolApps){if(a.enabled&&approvedAppUrl(a)&&(a.alias.toLowerCase().startsWith(lower)||a.title.toLowerCase().includes(lower)))results.push(a.url.includes('%s')?{kind:'alias',id:a.id,title:a.title,detail:'Type a parameter after '+a.alias,fill:a.alias+' ',score:960}:{kind:'external',id:a.id,title:a.title,detail:a.url,url:a.url,score:960});}
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
   if(direct)results.push({kind:'url',id:direct,title:'Open website',detail:direct,url:direct,score:900});
   for(const [kind,sites,base] of [['pinned',pinned,140],['bookmark',bookmarks,100],['frequent',topSites,80]]) {
