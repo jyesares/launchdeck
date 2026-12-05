@@ -149,3 +149,6 @@ footer { margin-top: 0; }
 .suggestion-kind { color:#9cb7d6; font-size:.72rem; text-transform:uppercase; }
 .suggestion-title,.suggestion-detail { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .suggestion-detail { color:#a0aec0; font-size:.78rem; }
+
+.builder-options { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.builder-preview { white-space:pre-wrap; overflow-wrap:anywhere; background:#101823; border:1px solid #354459; border-radius:8px; padding:12px; font-size:.85rem; }
