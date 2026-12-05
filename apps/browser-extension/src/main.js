@@ -2,7 +2,7 @@ import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import {catalogApps,normalizeApps,presets} from './protocol-apps.mjs';
-import { resolve, externalUrl, expandExternal, templateExample } from './launcher.mjs';
+import { resolve, externalUrl, expandExternal, templateExample, customStaticUrl } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -145,7 +145,7 @@ function launch(item,newTab=false){
   if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
   if(item.kind==='native'){closeSuggestions();nativeRequest('launch',item.id).then(()=>{$('#search-hint').textContent='Opened '+item.title;}).catch(e=>{$('#search-hint').textContent='Native agent: '+e.message;});return;}
   if(item.kind==='external'){
-    const url=externalUrl(item.url);if(!url)return;
+    const url=externalUrl(item.url)||(protocolApps.some(a=>a.enabled&&a.approvedUri===item.url&&a.url===item.url)?customStaticUrl(item.url):null);if(!url)return;
     if(!window.confirm('Open an external application?\n'+url))return;
     closeSuggestions();window.location.assign(url);return;
   }
@@ -411,7 +411,7 @@ async function manageApps(){
   for(const a of protocolApps.filter(a=>(!only||a.enabled)&&(a.title+' '+a.alias).toLowerCase().includes(search.value.toLowerCase()))){
    const item=el('div','native-item'+(a.enabled?' native-enabled':'')),row=el('div','native-row'),label=el('div','native-name',a.title),toggle=el('button','native-switch'),settings=el('button','subtle native-settings','⚙'),test=el('button','subtle','Test');
    label.append(el('small','native-muted','Without agent · '+a.alias));toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
-   toggle.onclick=()=>save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>{const query=a.url.includes('%s')?window.prompt('Enter a test parameter',a.url.startsWith('steam:')?'730':'reggae'):'';if(query===null)return;const url=expandExternal(a.url,query);if(!url){status.textContent='Invalid parameter';return;}launch({kind:'external',url});};
+   toggle.onclick=()=>save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>{const query=a.url.includes('%s')?window.prompt('Enter a test parameter',a.url.startsWith('steam:')?'730':'reggae'):'';if(query===null)return;const url=expandExternal(a.url,query)||(a.approvedUri===a.url?customStaticUrl(a.url):null);if(!url){status.textContent='Invalid parameter';return;}if(externalUrl(url))launch({kind:'external',url});else if(window.confirm('Open approved external URI?\n'+url))window.location.assign(url);};
    settings.textContent='Edit';settings.onclick=()=>openEditor(a);
    const remove=el('button','subtle','Delete');remove.setAttribute('aria-label','Delete '+a.title);remove.onclick=()=>{if(window.confirm('Delete '+a.title+' from LaunchDeck?'))save(protocolApps.filter(x=>x.id!==a.id),presets.some(p=>p.id===a.id)?[...new Set([...removedProtocolApps,a.id])]:removedProtocolApps);};
    row.append(el('span','native-app-icon','▣'),label,test,settings,remove,toggle);item.append(row);list.append(item);
@@ -430,13 +430,14 @@ async function manageApps(){
   function field(title,input,help){const label=el('label');label.style.display='grid';label.style.gap='5px';label.append(el('strong','',title),input);if(help)label.append(el('small','native-muted',help));return label;}
   const paramField=field('Example parameter',parameter,'Used only for the preview and test.');
   const preview=el('div','native-item'),command=el('div'),generated=el('div','native-muted'),error=el('p','native-muted');
+  const approval=el('input');approval.type='checkbox';const approvalLabel=el('label');approvalLabel.append(approval,document.createTextNode(' I trust this exact URI and its installed application. Unknown handlers may perform sensitive operations.'));let previousUri=uri.value.trim();
   generated.style.overflowWrap='anywhere';preview.append(el('strong','','Preview'),command,generated);
-  function refresh(){const template=uri.value.trim();paramField.hidden=!template.includes('%s');paramField.style.display=paramField.hidden?'none':'grid';command.textContent=alias.value+(paramField.hidden?'':' '+parameter.value);generated.textContent=expandExternal(template,parameter.value)||'Enter a valid URI and example parameter.';}
+  function refresh(){const template=uri.value.trim();if(template!==previousUri){approval.checked=false;previousUri=template;}const custom=!templateExample(template)&&customStaticUrl(template);approvalLabel.hidden=!custom;paramField.hidden=!template.includes('%s');paramField.style.display=paramField.hidden?'none':'grid';command.textContent=alias.value+(paramField.hidden?'':' '+parameter.value);generated.textContent=expandExternal(template,parameter.value)||custom||'Enter a valid URI and example parameter.';}
   for(const input of [name,alias,uri,parameter])input.addEventListener('input',refresh);
   const buttons=el('div','native-footer'),cancel=el('button','subtle','Cancel'),test=el('button','subtle','Test'),submit=el('button','native-primary','Save');
-  cancel.type=test.type='button';submit.type='submit';cancel.onclick=()=>editor.close();test.onclick=()=>{const url=expandExternal(uri.value.trim(),parameter.value);if(!url){error.textContent='Invalid URI or parameter';return;}launch({kind:'external',url});};
-  form.onsubmit=async event=>{event.preventDefault();const a={id:existing?.id||'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:existing?.enabled||false};if((!existing&&protocolApps.length>=100)||!normalizeApps([a]).length){error.textContent='Enter a name, valid alias and supported URI.';return;}if(protocolApps.some(x=>x.id!==a.id&&x.alias===a.alias)||state.actions.some(x=>x.alias.toLowerCase()===a.alias)){error.textContent='Alias already in use.';return;}submit.disabled=true;const ok=await save(existing?protocolApps.map(x=>x.id===a.id?a:x):[...protocolApps,a]);submit.disabled=false;if(ok)editor.close();else error.textContent='Could not save application.';};
-  buttons.append(cancel,test,submit);form.append(field('Application name',name),field('Launcher alias',alias,'Type this alias in the launcher.'),field('URI or template',uri,'Use %s for a parameter, or enter a fixed URI.'),paramField,preview,error,buttons);editor.append(el('h2','',existing?'Edit application':'Add application'),form);editor.addEventListener('close',()=>editor.remove());document.body.append(editor);refresh();editor.showModal();
+  cancel.type=test.type='button';submit.type='submit';cancel.onclick=()=>editor.close();test.onclick=()=>{const url=expandExternal(uri.value.trim(),parameter.value)||(approval.checked?customStaticUrl(uri.value.trim()):null);if(!url){error.textContent='Invalid URI or parameter';return;}if(externalUrl(url))launch({kind:'external',url});else if(window.confirm('Open this exact external URI?\n'+url))window.location.assign(url);};
+  form.onsubmit=async event=>{event.preventDefault();const a={id:existing?.id||'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:existing?.enabled||false};if(!templateExample(a.url)&&customStaticUrl(a.url)&&(approval.checked||existing?.approvedUri===a.url)){a.approvedUri=a.url;}if((!existing&&protocolApps.length>=100)||!normalizeApps([a]).length){error.textContent='Enter a name, valid alias and supported URI.';return;}if(protocolApps.some(x=>x.id!==a.id&&x.alias===a.alias)||state.actions.some(x=>x.alias.toLowerCase()===a.alias)){error.textContent='Alias already in use.';return;}submit.disabled=true;const ok=await save(existing?protocolApps.map(x=>x.id===a.id?a:x):[...protocolApps,a]);submit.disabled=false;if(ok)editor.close();else error.textContent='Could not save application.';};
+  buttons.append(cancel,test,submit);form.append(field('Application name',name),field('Launcher alias',alias,'Type this alias in the launcher.'),field('URI or template',uri,'Use %s for a parameter, or enter a fixed URI.'),paramField,preview,approvalLabel,error,buttons);editor.append(el('h2','',existing?'Edit application':'Add application'),form);editor.addEventListener('close',()=>editor.remove());document.body.append(editor);refresh();editor.showModal();
  }
  add.onclick=()=>openEditor(null);
  all.onclick=()=>{only=false;render();};enabled.onclick=()=>{only=true;render();};filters.append(all,enabled);search.oninput=render;
