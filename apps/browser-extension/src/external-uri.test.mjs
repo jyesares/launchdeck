@@ -32,3 +32,13 @@ test('enabled parameterized app resolves by alias',()=>{
  assert.equal(resolve('spotify reggae',{protocolApps:apps})[0].url,'spotify:search:reggae');
  assert.equal(resolve('spotify',{protocolApps:apps})[0].fill,'spotify ');
 });
+
+test('deleted presets stay removed and edited presets retain their values',()=>{
+ const initial=catalogApps([]);
+ const edited=initial.map(a=>a.id==='spotify-search'?{...a,title:'Music',alias:'music',enabled:true}:a);
+ const restored=catalogApps(edited.filter(a=>a.id!=='cs2'),['cs2']);
+ assert.equal(restored.some(a=>a.id==='cs2'),false);
+ assert.equal(restored.find(a=>a.id==='spotify-search').title,'Music');
+ assert.equal(resolve('music reggae',{protocolApps:restored})[0].url,'spotify:search:reggae');
+ assert.equal(catalogApps(restored,['cs2']).some(a=>a.id==='cs2'),false);
+});
