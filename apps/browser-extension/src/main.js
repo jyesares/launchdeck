@@ -1,7 +1,7 @@
 import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
-import { resolve } from './launcher.mjs';
+import { resolve, externalUrl } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -140,6 +140,11 @@ function launch(item,newTab=false){
   if(!item)return;
   if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
   if(item.kind==='native'){closeSuggestions();nativeRequest('launch',item.id).then(()=>{$('#search-hint').textContent='Opened '+item.title;}).catch(e=>{$('#search-hint').textContent='Native agent: '+e.message;});return;}
+  if(item.kind==='external'){
+    const url=externalUrl(item.url);if(!url)return;
+    if(!window.confirm('Open an external application?\n'+url))return;
+    closeSuggestions();window.location.assign(url);return;
+  }
   if(!item.url)return;
   usage[item.id]=(usage[item.id]||0)+1;
   // Record action frequency only; never persist typed queries or visited URLs here.
