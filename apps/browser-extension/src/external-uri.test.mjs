@@ -13,3 +13,22 @@ test('reject arbitrary protocols and routes',()=>{
   assert.ok(resolve(url).every(x=>x.kind!=='external'));
  }
 });
+
+import {expandExternal,templateExample} from './launcher.mjs';
+import {catalogApps} from './protocol-apps.mjs';
+test('parameterized routes encode input and validate final URI',()=>{
+ assert.equal(expandExternal('spotify:search:%s','dub reggae'),'spotify:search:dub%20reggae');
+ assert.equal(expandExternal('steam://run/%s','252490'),'steam://run/252490');
+ assert.equal(expandExternal('steam://run/%s','730?args=x'),null);
+ assert.equal(templateExample('%s://run/730'),null);
+ assert.equal(templateExample('spotify:search:%s:%s'),null);
+ assert.equal(expandExternal('spotify:search:%s','\nfoo\nbar'),null);
+});
+test('enabled parameterized app resolves by alias',()=>{
+ const apps=catalogApps([]);const app=apps.find(a=>a.id==='spotify-search');
+ assert.equal(app.enabled,false);
+ assert.equal(resolve('spotify reggae',{protocolApps:apps}).length,0);
+ app.enabled=true;
+ assert.equal(resolve('spotify reggae',{protocolApps:apps})[0].url,'spotify:search:reggae');
+ assert.equal(resolve('spotify',{protocolApps:apps})[0].fill,'spotify ');
+});
