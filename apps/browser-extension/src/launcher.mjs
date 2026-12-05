@@ -13,7 +13,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     if(url)results.push({kind:'search',id:a.id,title:a.name+' · '+query,detail:url,url,score});
   }
   if(explicit){search(explicit,split[2].trim(),1000);return results;}
-  for(const a of native){if(a.id===lower||a.title.toLowerCase()===lower)results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
+  for(const a of native){if(a.id===lower||a.title.toLowerCase().includes(lower)||(a.alias&&a.alias.toLowerCase().startsWith(lower)))results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
   if(direct)results.push({kind:'url',id:direct,title:'Open website',detail:direct,url:direct,score:900});
   for(const [kind,sites,base] of [['pinned',pinned,140],['bookmark',bookmarks,100],['frequent',topSites,80]]) {
