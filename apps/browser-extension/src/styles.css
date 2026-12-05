@@ -221,3 +221,7 @@ footer { margin-top: 0; }
 .native-editor input{min-width:0;flex:1}
 .native-manager [hidden]{display:none!important}
 .native-footer{border-top:1px solid #343943;margin-top:12px;padding-top:12px}
+
+.native-footer{justify-content:flex-end;flex-wrap:wrap}
+.native-footer button{margin-left:0}
+.native-footer > span{margin-right:auto}
