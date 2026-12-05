@@ -6,14 +6,15 @@ export function httpUrl(value) {
 export function externalUrl(value){
  if(typeof value!=='string'||value.length>512||/[\s\\]/.test(value))return null;
  if(/^steam:\/\/(?:run|rungameid|store)\/[1-9]\d{0,9}$/i.test(value))return value;
- if(/^spotify:search:(?:[a-z0-9_.!~*'()-]|%[0-9a-f]{2})+$/i.test(value)){try{if(!/[\x00-\x1f\x7f]/.test(decodeURIComponent(value.slice(15))))return value;}catch{}}\x0a if(/^vscode:\/\/settings\/[a-z0-9._-]+$/i.test(value))return value;
+ if(/^spotify:search:(?:[a-z0-9_.!~*'()-]|%[0-9a-f]{2})+$/i.test(value)){try{if(!/[\x00-\x1f\x7f]/.test(decodeURIComponent(value.slice('spotify:search:'.length))))return value;}catch{}}
+ if(/^vscode:\/\/settings\/[a-z0-9._-]+$/i.test(value))return value;
  return null;
 }
 export function templateExample(template){
  if(typeof template!=='string')return null;
  if(!template.includes('%s'))return externalUrl(template);
  if(!/^(?:steam:\/\/(?:run|rungameid|store)\/|vscode:\/\/settings\/|spotify:search:)%s$/i.test(template))return null;
- return externalUrl(template.replace('%s',template.startsWith('steam:')?'730':'example'));
+ return externalUrl(template.replace('%s',/^steam:/i.test(template)?'730':'example'));
 }
 export function expandExternal(template,query){
  if(!templateExample(template))return null;
