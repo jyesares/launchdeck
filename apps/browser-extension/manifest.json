@@ -3,6 +3,15 @@
   "name": "LaunchDeck",
   "version": "0.1.0",
   "description": "A local-first new-tab dashboard and universal action launcher.",
-  "permissions": ["bookmarks", "topSites", "storage"],
-  "chrome_url_overrides": { "newtab": "index.html" }
+  "permissions": [
+    "bookmarks",
+    "topSites",
+    "storage"
+  ],
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "optional_permissions": [
+    "nativeMessaging"
+  ]
 }
