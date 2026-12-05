@@ -24,6 +24,16 @@ LaunchDeck is an open-source, local-first new-tab dashboard and universal action
 
 No executables, package installs or build steps required for the initial version.
 
+## Opera (experimental)
+
+Opera restricts third-party new-tab overrides. Prepare a separate extension folder using Node.js (no npm dependencies):
+
+```sh
+node scripts/prepare-browser.mjs opera
+```
+
+Remove or disable the Chrome variant in Opera, open `opera://extensions`, enable developer mode and load `dist/opera`. The background worker attempts to redirect newly created internal start-page tabs. It requires the additional `tabs` permission. If Opera hides the internal URL or blocks redirection, click the LaunchDeck toolbar icon to open the dashboard instead. This workaround is not yet verified in Opera. A separate unpacked extension ID may mean separate storage.
+
 ## Project docs
 
 - [Product](docs/PRODUCT.md)
