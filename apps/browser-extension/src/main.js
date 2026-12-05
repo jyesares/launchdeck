@@ -1,7 +1,7 @@
 import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
-import {catalogApps,normalizeApps,presets} from './protocol-apps.mjs';
+import {catalogApps,normalizeApps} from './protocol-apps.mjs';
 import { resolve, externalUrl, expandExternal, templateExample, customStaticUrl } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
@@ -383,7 +383,7 @@ async function manageNative(){
  toggle.addEventListener('click',()=>change(!a.enabled,a.alias||''));settings.addEventListener('click',()=>{editor.hidden=!editor.hidden;if(!editor.hidden)alias.focus();});save.addEventListener('click',()=>change(true,alias.value.trim()));
  row.append(icon,label,settings,toggle);item.append(row,editor);list.append(item);
  }
- if(!list.children.length)list.append(el('p','native-muted','No matching applications.'));
+ if(!list.children.length)list.append(el('p','native-muted','No applications found. Add your own application link.'));
  }
  all.addEventListener('click',()=>{onlyEnabled=false;render();});enabled.addEventListener('click',()=>{onlyEnabled=true;render();});auxiliary.addEventListener('click',()=>{showAux=!showAux;render();});
  filters.append(all,enabled,auxiliary,count);search.addEventListener('input',render);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
@@ -413,7 +413,7 @@ async function manageApps(){
    label.append(el('small','native-muted','Without agent · '+a.alias));toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
    toggle.onclick=()=>save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>{const query=a.url.includes('%s')?window.prompt('Enter a test parameter',a.url.startsWith('steam:')?'730':'reggae'):'';if(query===null)return;const url=expandExternal(a.url,query)||(a.approvedUri===a.url?customStaticUrl(a.url):null);if(!url){status.textContent='Invalid parameter';return;}if(externalUrl(url))launch({kind:'external',url});else if(window.confirm('Open approved external URI?\n'+url))window.location.assign(url);};
    settings.textContent='Edit';settings.onclick=()=>openEditor(a);
-   const remove=el('button','subtle','Delete');remove.setAttribute('aria-label','Delete '+a.title);remove.onclick=()=>{if(window.confirm('Delete '+a.title+' from LaunchDeck?'))save(protocolApps.filter(x=>x.id!==a.id),presets.some(p=>p.id===a.id)?[...new Set([...removedProtocolApps,a.id])]:removedProtocolApps);};
+   const remove=el('button','subtle','Delete');remove.setAttribute('aria-label','Delete '+a.title);remove.onclick=()=>{if(window.confirm('Delete '+a.title+' from LaunchDeck?'))save(protocolApps.filter(x=>x.id!==a.id),removedProtocolApps);};
    row.append(el('span','native-app-icon','▣'),label,test,settings,remove,toggle);item.append(row);list.append(item);
   }
   if(!list.children.length)list.append(el('p','native-muted','No matching applications.'));
