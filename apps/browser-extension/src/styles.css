@@ -140,3 +140,12 @@ footer { margin-top: 0; }
   .panel { min-height:240px; max-height:420px; }
   .shortcut-grid { max-height:180px; overflow:auto; }
 }
+
+.hero { position:relative; z-index:2; }
+#suggestions { position:absolute; left:18px; right:18px; top:88px; background:#141c28; border:1px solid #40526b; border-radius:10px; padding:5px; max-height: min(45vh,360px); overflow:auto; box-shadow:0 12px 30px #0009; }
+#suggestions[hidden]{display:none;}
+.suggestion { display:grid; grid-template-columns:75px minmax(100px,1fr) minmax(0,1fr); gap:10px; align-items:center; padding:10px; border-radius:6px; cursor:pointer; }
+.suggestion.selected,.suggestion:hover { background:#30465f; }
+.suggestion-kind { color:#9cb7d6; font-size:.72rem; text-transform:uppercase; }
+.suggestion-title,.suggestion-detail { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.suggestion-detail { color:#a0aec0; font-size:.78rem; }

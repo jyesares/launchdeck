@@ -29,3 +29,10 @@ A browser-level verification is still required before describing this implementa
 - Upgrade from a saved legacy note and verify its text survives.
 - Toggle tasks with mouse and keyboard; check completion state and deletion.
 - Test local fallback after a sync quota failure.
+
+## Universal launcher
+
+- Type a bookmark name, pinned site, URL or alias; verify suggestions and explicit execution.
+- Configure a search with pattern `number`; type `12345` and verify the suggestion. `ticket` matches ABC-123.
+- Verify arrow keys, Enter, Ctrl+Enter, Escape and alias Tab completion.
+- Verify invalid protocols and credential-bearing URLs are not opened.

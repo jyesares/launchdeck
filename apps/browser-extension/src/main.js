@@ -1,4 +1,5 @@
 import { loadState, saveState } from './storage.js';
+import { resolve } from './launcher.mjs';
 
 const $ = selector => document.querySelector(selector);
 const result = await loadState();
@@ -113,12 +114,26 @@ function renderTasks() {
     row.append(checkbox,label,remove); root.append(row);
   }
 }
-function activeAction() { return state.actions.find(a => a.id === state.preferredAction) || state.actions[0]; }
-function parseSearch(text) {
-  const input = text.trim();
-  const split = input.match(/^@?([^\s]+)\s+(.+)$/);
-  const explicit = split && state.actions.find(a => a.alias.toLowerCase() === split[1].toLowerCase());
-  return { action:explicit || activeAction(), query:explicit ? split[2].trim() : input };
+let suggestions=[], selectedSuggestion=0;
+let usage={};
+try { usage=(await chrome.storage.local.get('launcherUsage')).launcherUsage||{}; } catch {}
+function closeSuggestions(){
+  $('#suggestions').hidden=true; $('#search-input').setAttribute('aria-expanded','false'); $('#search-input').removeAttribute('aria-activedescendant');
+}
+function updateSelection(){
+  const rows=$('#suggestions').children;
+  Array.from(rows).forEach((row,i)=>{row.classList.toggle('selected',i===selectedSuggestion);row.setAttribute('aria-selected',String(i===selectedSuggestion));});
+  if(rows[selectedSuggestion]){$('#search-input').setAttribute('aria-activedescendant',rows[selectedSuggestion].id);rows[selectedSuggestion].scrollIntoView({block:'nearest'});}
+}
+function launch(item,newTab=false){
+  if(!item)return;
+  if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
+  if(!item.url)return;
+  usage[item.id]=(usage[item.id]||0)+1;
+  // Record action frequency only; never persist typed queries or visited URLs here.
+  if(item.kind==='search')chrome.storage.local.set({launcherUsage:Object.fromEntries(state.actions.map(a=>[a.id,usage[a.id]||0]))}).catch(console.warn);
+  closeSuggestions();
+  if(newTab)window.open(item.url,'_blank','noopener,noreferrer');else window.location.assign(item.url);
 }
 function renderActions() {
   const root = $('#engines'); root.replaceChildren();
@@ -129,9 +144,19 @@ function renderActions() {
     root.append(button);
   }
 }
-function updateHint() {
-  const { action, query } = parseSearch($('#search-input').value);
-  $('#search-hint').textContent = action ? `↵ ${query ? 'Search “'+query+'”' : 'Ready to search'} with ${action.name} · alias: ${action.alias}` : 'Add a search action.';
+function updateHint(){
+  const input=$('#search-input'), root=$('#suggestions');
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage});
+  selectedSuggestion=0;root.replaceChildren();
+  $('#search-hint').textContent='↑ ↓ Select · Enter Open · Ctrl+Enter New tab · Esc Close';
+  if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
+  for(const [i,item] of suggestions.entries()){
+    const row=el('div','suggestion');row.id='suggestion-'+i;row.setAttribute('role','option');
+    row.append(el('span','suggestion-kind',item.kind),el('span','suggestion-title',item.title),el('span','suggestion-detail',item.detail));
+    row.addEventListener('pointerdown',e=>e.preventDefault());
+    row.addEventListener('click',()=>launch(item));root.append(row);
+  }
+  root.hidden=false;input.setAttribute('aria-expanded','true');updateSelection();
 }
 function validateAction(data, existingId) {
   if (!data.name.trim() || !/^[a-z0-9_-]{1,24}$/i.test(data.alias)) return 'Provide a name and a valid short alias.';
@@ -144,7 +169,7 @@ function showModal(title, inputFields, save) {
   const root = $('#modal-fields'); root.replaceChildren();
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
-    const input = el('input'); input.name = field.key; input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = true;
+    const input = el('input'); input.name = field.key; input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = !field.optional;
     label.append(input); root.append(label);
   }
   $('#modal-form').onsubmit = event => {
@@ -159,10 +184,12 @@ function editAction(existing = null) {
   showModal(existing ? 'Edit '+existing.name : 'Add search action', [
     {key:'name',label:'Name',value:existing?.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Alias',value:existing?.alias,placeholder:'ado'},
-    {key:'template',label:'URL template (%s)',value:existing?.template,placeholder:'https://example.com/search?q=%s'}
+    {key:'template',label:'URL template (%s)',value:existing?.template,placeholder:'https://example.com/search?q=%s'},
+    {key:'pattern',label:'Auto-detect (optional: number or ticket)',value:existing?.pattern,placeholder:'number',optional:true}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
-    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim()};
+    if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
+    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim(),pattern:data.pattern.trim()};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist();
   });
@@ -189,12 +216,19 @@ $('#add-pin').addEventListener('click',()=>showModal('Pin a site',[
   {key:'url',label:'URL',placeholder:'https://example.com'}
 ],data=>addPin(data)));
 $('#search-input').addEventListener('input',updateHint);
-$('#search-form').addEventListener('submit',event=>{
-  event.preventDefault();const {action,query}=parseSearch($('#search-input').value);
-  if (!action || !query) return;
-  const target=safeUrl(action.template.replaceAll('%s',encodeURIComponent(query)));
-  if(target) window.location.assign(target);
+$('#search-input').addEventListener('focus',updateHint);
+$('#search-input').addEventListener('blur',closeSuggestions);
+$('#search-input').addEventListener('keydown',event=>{
+  if(event.key==='Escape'){closeSuggestions();return;}
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+    if(!suggestions.length)return;
+    event.preventDefault();if($('#suggestions').hidden){updateHint();return;}
+    selectedSuggestion=(selectedSuggestion+(event.key==='ArrowDown'?1:-1)+suggestions.length)%suggestions.length;updateSelection();
+  }
+  if(event.key==='Tab'&&!$('#suggestions').hidden&&suggestions[selectedSuggestion]?.fill){event.preventDefault();launch(suggestions[selectedSuggestion]);}
+  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();launch(suggestions[selectedSuggestion],true);}
 });
+$('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});
 $('#task-form').addEventListener('submit',event=>{
   event.preventDefault();const input=$('#task-input');const title=input.value.trim();if(!title)return;
   state.tasks.unshift({id:id(),title,done:false});input.value='';renderTasks();persist();
