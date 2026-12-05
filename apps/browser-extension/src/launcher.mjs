@@ -19,7 +19,7 @@ export function customStaticUrl(value){
  return value;
 }
 export function approvedAppUrl(app){
- return templateExample(app.url)||(app.approvedUri===app.url?customStaticUrl(app.url):null);
+ return app.approvedUri===app.url?(templateExample(app.url)||customStaticUrl(app.url)):null;
 }
 export function templateExample(template){
  if(typeof template!=='string')return null;
@@ -33,6 +33,12 @@ export function expandExternal(template,query){
  if(typeof query!=='string'||!query.trim())return null;
  try{return externalUrl(template.replace('%s',encodeURIComponent(query.trim())))}catch{return null}
 }
+export function approvedLaunch(app,url){
+ if(!app.enabled||!approvedAppUrl(app))return false;
+ if(!app.url.includes('%s'))return app.url===url;
+ const prefix=app.url.slice(0,-2);if(!url.startsWith(prefix))return false;
+ try{return expandExternal(app.url,decodeURIComponent(url.slice(prefix.length)))===url;}catch{return false;}
+}
 export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},native=[],protocolApps=[]}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
@@ -43,12 +49,11 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     const url=httpUrl(a.template.replaceAll('%s',encodeURIComponent(query)));
     if(url)results.push({kind:'search',id:a.id,title:a.name+' · '+query,detail:url,url,score});
   }
-  const app=split&&protocolApps.find(a=>a.enabled&&a.alias.toLowerCase()===split[1].toLowerCase()&&a.url.includes('%s'));
+  const app=split&&protocolApps.find(a=>a.enabled&&approvedAppUrl(a)&&a.alias.toLowerCase()===split[1].toLowerCase()&&a.url.includes('%s'));
   if(app){const url=expandExternal(app.url,split[2]);return url?[{kind:'external',id:app.id,title:app.title+' · '+split[2],detail:url,url,score:1000}]:[];}
   if(explicit){search(explicit,split[2].trim(),1000);return results;}
   for(const a of native){if(a.id===lower||a.title.toLowerCase().includes(lower)||(a.alias&&a.alias.toLowerCase().startsWith(lower)))results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
-  const external=externalUrl(q);
-  if(external)return [{kind:'external',id:external,title:'Open external application',detail:external,url:external,score:1000}];
+
   for(const a of protocolApps){if(a.enabled&&approvedAppUrl(a)&&(a.alias.toLowerCase().startsWith(lower)||a.title.toLowerCase().includes(lower)))results.push(a.url.includes('%s')?{kind:'alias',id:a.id,title:a.title,detail:'Type a parameter after '+a.alias,fill:a.alias+' ',score:960}:{kind:'external',id:a.id,title:a.title,detail:a.url,url:a.url,score:960});}
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
   if(direct)results.push({kind:'url',id:direct,title:'Open website',detail:direct,url:direct,score:900});
