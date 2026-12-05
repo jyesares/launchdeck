@@ -2,7 +2,7 @@ import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import {catalogApps,normalizeApps,presets} from './protocol-apps.mjs';
-import { resolve, externalUrl } from './launcher.mjs';
+import { resolve, externalUrl, expandExternal, templateExample } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -409,7 +409,7 @@ async function manageApps(){
   for(const a of protocolApps.filter(a=>(!only||a.enabled)&&(a.title+' '+a.alias).toLowerCase().includes(search.value.toLowerCase()))){
    const item=el('div','native-item'+(a.enabled?' native-enabled':'')),row=el('div','native-row'),label=el('div','native-name',a.title),toggle=el('button','native-switch'),settings=el('button','subtle native-settings','⚙'),test=el('button','subtle','Test');
    label.append(el('small','native-muted','Without agent · '+a.alias));toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
-   toggle.onclick=()=>save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>launch({kind:'external',url:a.url});
+   toggle.onclick=()=>save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>{const query=a.url.includes('%s')?window.prompt('Enter a test parameter',a.url.startsWith('steam:')?'730':'reggae'):'';if(query===null)return;const url=expandExternal(a.url,query);if(!url){status.textContent='Invalid parameter';return;}launch({kind:'external',url});};
    const editor=el('div','native-editor');editor.hidden=true;settings.onclick=()=>{editor.hidden=!editor.hidden;};
    const alias=el('input');alias.value=a.alias;alias.maxLength=32;alias.setAttribute('aria-label','Alias');const done=el('button','subtle','Done');done.onclick=()=>{if(!/^[a-z0-9_-]{1,32}$/i.test(alias.value.trim())){status.textContent='Invalid alias';return;}if(protocolApps.some(x=>x.id!==a.id&&x.alias===alias.value.trim().toLowerCase())){status.textContent='Alias already in use';return;}save(protocolApps.map(x=>x.id===a.id?{...x,alias:alias.value.trim()}:x));};editor.append(alias,done);
    if(!presets.some(p=>p.id===a.id)){const remove=el('button','subtle','Remove');remove.onclick=()=>{if(window.confirm('Remove '+a.title+'?'))save(protocolApps.filter(x=>x.id!==a.id));};editor.append(remove);}
@@ -418,8 +418,8 @@ async function manageApps(){
   if(!list.children.length)list.append(el('p','native-muted','No matching applications.'));
  }
  const add=el('button','subtle','Add custom application'),form=el('div','native-editor');form.hidden=true;
- const name=el('input'),alias=el('input'),uri=el('input'),submit=el('button','subtle','Add');name.placeholder='Name';alias.placeholder='Alias';uri.placeholder='steam://run/252490';name.maxLength=100;alias.maxLength=32;uri.maxLength=512;for(const [input,label] of [[name,'Name'],[alias,'Alias'],[uri,'Application URI']])input.setAttribute('aria-label',label);
- add.onclick=()=>{form.hidden=!form.hidden;};submit.onclick=()=>{const a={id:'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:false};if(protocolApps.length>=100||!normalizeApps([a]).length||protocolApps.some(x=>x.alias===a.alias)){status.textContent='Invalid or duplicate application. Use a supported URI and unique alias.';return;}save([...protocolApps,a]);form.hidden=true;name.value=alias.value=uri.value='';};form.append(name,alias,uri,submit);
+ const name=el('input'),alias=el('input'),uri=el('input'),submit=el('button','subtle','Add');name.placeholder='Name';alias.placeholder='Alias';uri.placeholder='spotify:search:%s';name.maxLength=100;alias.maxLength=32;uri.maxLength=512;for(const [input,label] of [[name,'Name'],[alias,'Alias'],[uri,'Application URI']])input.setAttribute('aria-label',label);
+ add.onclick=()=>{form.hidden=!form.hidden;};submit.onclick=()=>{const a={id:'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:false};if(protocolApps.length>=100||!normalizeApps([a]).length||protocolApps.some(x=>x.alias===a.alias)){status.textContent='Invalid or duplicate application. Use a supported URI and unique alias.';return;}save([...protocolApps,a]);form.hidden=true;name.value=alias.value=uri.value='';};const preview=el('small','native-muted','Use %s for a parameter, or enter a fixed URI.');uri.oninput=()=>{const example=templateExample(uri.value.trim());preview.textContent=example?'Example: '+example:'Use a supported URI, optionally with %s.';};form.append(name,alias,uri,preview,submit);
  all.onclick=()=>{only=false;render();};enabled.onclick=()=>{only=true;render();};filters.append(all,enabled);search.oninput=render;
  const agent=el('button','subtle',nativeConnected?'Installed apps (agent)':'Optional native agent'),close=el('button','subtle','Close');agent.onclick=async()=>{dialog.close();try{await refreshNative();if(nativeConnected)await manageNative();else await nativeSetup();}catch{await nativeSetup();}};close.onclick=()=>dialog.close();footer.append(agent,close);
  dialog.append(el('h2','','Apps'),el('p','native-muted','Configure application links. Installation is not automatically detected.'),search,filters,list,add,form,status,footer);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);render();dialog.showModal();
