@@ -2,6 +2,13 @@
 export function httpUrl(value) {
   try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null; } catch { return null; }
 }
+// Explicit, narrowly scoped external protocol routes; no arbitrary schemes.
+export function externalUrl(value){
+ if(typeof value!=='string'||value.length>512||/[\s\\]/.test(value))return null;
+ if(/^steam:\/\/(?:run|rungameid|store)\/[1-9]\d{0,9}$/i.test(value))return value;
+ if(/^vscode:\/\/settings\/[a-z0-9._-]+$/i.test(value))return value;
+ return null;
+}
 export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},native=[]}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
@@ -14,6 +21,8 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   }
   if(explicit){search(explicit,split[2].trim(),1000);return results;}
   for(const a of native){if(a.id===lower||a.title.toLowerCase().includes(lower)||(a.alias&&a.alias.toLowerCase().startsWith(lower)))results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
+  const external=externalUrl(q);
+  if(external)return [{kind:'external',id:external,title:'Open external application',detail:external,url:external,score:1000}];
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
   if(direct)results.push({kind:'url',id:direct,title:'Open website',detail:direct,url:direct,score:900});
   for(const [kind,sites,base] of [['pinned',pinned,140],['bookmark',bookmarks,100],['frequent',topSites,80]]) {
