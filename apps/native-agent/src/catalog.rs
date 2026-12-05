@@ -70,3 +70,9 @@ fn shortcut_identity(path:&Path)->Option<String>{
   Some(hash(serde_json::to_string(&(target.to_str()?,decode(&args)?,decode(&work)?,show)).ok()?.as_bytes()))
  }
 }
+
+pub fn approved_shortcut(path:&Path)->Option<Application>{
+ if !discovery::valid_shortcut(path){return None}
+ let title=path.file_stem()?.to_str()?.to_owned();
+ Some(Application{id:hash(path.to_str()?.as_bytes()),fingerprint:fingerprint(path)?,auxiliary:auxiliary(&title),title,path:path.to_owned(),identity:None})
+}
