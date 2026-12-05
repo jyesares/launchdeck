@@ -21,3 +21,11 @@ A browser-level verification is still required before describing this implementa
 - Unpin from any section and confirm all matching indicators update.
 - Attempt to add the same URL manually; verify duplicate rejection.
 - Reload the dashboard and verify persistence.
+
+## Compact dashboard and notes
+
+- Verify desktop layout at 1366x768 and 1920x1080; long lists scroll within widgets.
+- Create two notes, edit titles and contents, switch, reload, delete one, and verify the other remains.
+- Upgrade from a saved legacy note and verify its text survives.
+- Toggle tasks with mouse and keyboard; check completion state and deletion.
+- Test local fallback after a sync quota failure.
