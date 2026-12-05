@@ -64,8 +64,7 @@ fn shortcut_identity(path:&Path)->Option<String>{
   if target.is_empty()||!Path::new(&target).is_absolute(){return None}
   let target=std::fs::canonicalize(target).ok()?;
   if !target.is_file(){return None}
-  let mut show=0;
-  link.GetShowCmd(&mut show).ok()?;
+  let show=link.GetShowCmd().ok()?.0;
   Some(hash(serde_json::to_string(&(target.to_str()?,decode(&args)?,decode(&work)?,show)).ok()?.as_bytes()))
  }
 }
