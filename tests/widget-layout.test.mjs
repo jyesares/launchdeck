@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeLayout,moveWidget,updateWidget} from '../apps/browser-extension/src/widget-layout.mjs';
+import {encode,decode,normalize} from '../apps/browser-extension/src/storage-v2.mjs';
+test('default layout',()=>assert.deepEqual(normalizeLayout().map(w=>w.width),[3,3,1,1,1]));
+test('invalid and duplicate widgets normalized',()=>{const l=normalizeLayout([{id:'notes',width:9,hidden:true},{id:'notes'},{id:'unknown'}]);assert.equal(l.length,5);assert.deepEqual(l[0],{id:'notes',width:1,hidden:true});});
+test('move both directions',()=>{const l=normalizeLayout();assert.equal(moveWidget(l,'tasks','pinned')[0].id,'tasks');assert.equal(moveWidget(l,'pinned','tasks')[4].id,'pinned');assert.equal(l[0].id,'pinned');});
+test('resize and hide without removing widgets',()=>{const l=updateWidget(normalizeLayout(),'notes',{width:2,hidden:true});assert.equal(l.length,5);assert.deepEqual(l.find(w=>w.id==='notes'),{id:'notes',width:2,hidden:true});});
+test('layout persists without losing content',()=>{const state=normalize({notes:[{id:'n',title:'Title',body:'Body'}],layout:updateWidget(normalizeLayout(),'notes',{hidden:true})});assert.deepEqual(decode(encode(state)),state);});
+test('older v2 metadata defaults',()=>{const records=encode(normalize({}));delete records['launchdeck.v2.meta'].layout;assert.deepEqual(decode(records).layout,normalizeLayout());});

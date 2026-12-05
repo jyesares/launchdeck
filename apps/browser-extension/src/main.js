@@ -1,3 +1,4 @@
+import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import { resolve } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
@@ -326,6 +327,7 @@ renderNotes();
 $('#bookmark-filter').addEventListener('input',event=>renderBookmarks(event.target.value));
 function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
 clock();setInterval(clock,30000);
+mountWidgets({getLayout:()=>state.layout,saveLayout:layout=>{state.layout=layout;return persist();}});
 renderPinned();renderTasks();renderActions();updateHint();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
 async function refreshBookmarks(){try{bookmarkSites=flatten(await chrome.bookmarks.getTree());}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
