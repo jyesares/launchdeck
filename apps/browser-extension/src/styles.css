@@ -225,3 +225,11 @@ footer { margin-top: 0; }
 .native-footer{justify-content:flex-end;flex-wrap:wrap}
 .native-footer button{margin-left:0}
 .native-footer > span{margin-right:auto}
+
+.native-download-card{background:#22262e;border:1px solid #343943;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px}
+.native-download-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#30445c;color:#8bbaf0;font-size:30px;flex:none}
+.native-download,.native-manager .native-primary{background:#79afe6;color:#142438;border:1px solid #79afe6;border-radius:8px;font-weight:600;padding:10px 14px;text-decoration:none;text-align:center}
+.native-download{display:block}
+.native-download:hover,.native-manager .native-primary:hover{background:#a2caf3;color:#142438}
+.native-manager:focus{outline:none}
+.native-manager :focus-visible{outline:2px solid #a7ceff;outline-offset:3px}
