@@ -347,24 +347,39 @@ async function refreshNative(){try{
 }catch(e){nativeConnected=false;native=[];nativeButton.textContent='Retry native agent';updateHint();$('#search-hint').textContent='Native agent: '+e.message;}}
 async function manageNative(){
  const response=await nativeRequest('catalog');
- const dialog=document.createElement('dialog');dialog.style.width='min(680px,90vw)';dialog.style.maxHeight='85vh';
- const heading=el('h2','','Native applications'), search=el('input',''), list=el('div',''), status=el('p','',''), close=el('button','subtle','Close');
- search.placeholder='Search applications';search.setAttribute('aria-label','Search applications');list.style.maxHeight='55vh';list.style.overflow='auto';
- let candidates=response.candidates;
- function render(){list.replaceChildren();for(const a of candidates.filter(a=>a.title.toLowerCase().includes(search.value.toLowerCase()))){
- const row=el('div','');row.style.display='flex';row.style.gap='8px';row.style.alignItems='center';row.style.padding='6px';
- const label=el('span','',a.title+(a.auxiliary?' (auxiliary)':''));label.style.flex='1';label.title=a.path;
- const alias=el('input','');alias.value=a.alias||'';alias.placeholder='Alias';alias.maxLength=32;alias.style.width='90px';alias.setAttribute('aria-label','Alias for '+a.title);
- const toggle=el('input','');toggle.type='checkbox';toggle.checked=a.enabled;toggle.setAttribute('aria-label','Enable '+a.title);
- const save=el('button','subtle','Save alias');save.disabled=!a.enabled;
- async function change(enabled){toggle.disabled=true;save.disabled=true;try{
- if(enabled&&!a.enabled&&!window.confirm('Allow LaunchDeck to open '+a.title+'? '+a.path)) {toggle.checked=false;return;}
- await nativeRequest(enabled?'enable':'disable',a.id,enabled?alias.value:undefined);
- candidates=(await nativeRequest('catalog')).candidates;await refreshNative();render();status.textContent='Saved';
- }catch(e){status.textContent=e.message;toggle.checked=a.enabled;}finally{toggle.disabled=false;save.disabled=!a.enabled;}}
- toggle.addEventListener('change',()=>change(toggle.checked));save.addEventListener('click',()=>change(true));row.append(label,alias,toggle,save);list.append(row);
- }}
- search.addEventListener('input',render);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());dialog.append(heading,search,list,status,close);document.body.append(dialog);render();dialog.showModal();
+ const dialog=document.createElement('dialog');dialog.className='native-manager';
+ const heading=el('h2','','Applications'), subtitle=el('p','native-muted','Choose what appears in your launcher.');
+ const search=el('input','native-search'), list=el('div','native-list'), status=el('p','native-muted',''), close=el('button','subtle','Close');
+ const filters=el('div','native-filters'), all=el('button','subtle','All'), enabled=el('button','subtle','Enabled'), auxiliary=el('button','subtle','Show auxiliary'), count=el('span','native-muted','');
+ let candidates=response.candidates, onlyEnabled=false, showAux=false, busy=false;
+ search.placeholder='Search installed applications…';search.setAttribute('aria-label','Search applications');
+ function render(){
+ count.textContent=candidates.filter(a=>a.enabled).length+' enabled';
+ all.setAttribute('aria-pressed',String(!onlyEnabled));enabled.setAttribute('aria-pressed',String(onlyEnabled));auxiliary.setAttribute('aria-pressed',String(showAux));
+ list.replaceChildren();
+ for(const a of candidates.filter(a=>(showAux||!a.auxiliary||a.enabled)&&(!onlyEnabled||a.enabled)&&(a.title+' '+(a.alias||'')).toLowerCase().includes(search.value.toLowerCase()))){
+ const item=el('div','native-item'+(a.enabled?' native-enabled':'')), row=el('div','native-row'), icon=el('span','native-app-icon','▣'), label=el('div','native-name',a.title);
+ icon.setAttribute('aria-hidden','true');label.title=a.path||a.title;
+ if(a.enabled&&a.alias)label.append(el('small','native-muted','Alias: '+a.alias));
+ const toggle=el('button','native-switch');toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
+ const settings=el('button','subtle native-settings','⚙');settings.setAttribute('aria-label','Configure '+a.title);settings.hidden=!a.enabled;
+ const editor=el('div','native-editor');editor.hidden=true;
+ const alias=el('input','');alias.value=a.alias||'';alias.placeholder='Optional custom alias';alias.maxLength=32;alias.setAttribute('aria-label','Alias for '+a.title);
+ const save=el('button','subtle','Done');editor.append(alias,save);
+ async function change(on,value){if(busy)return;busy=true;toggle.disabled=true;save.disabled=true;try{
+ if(on&&!a.enabled&&!window.confirm('Allow LaunchDeck to open '+a.title+'? '+(a.path||'')))return;
+ await nativeRequest(on?'enable':'disable',a.id,on?value:undefined);
+ candidates=(await nativeRequest('catalog')).candidates;await refreshNative();render();status.textContent='Saved on this device';
+ }catch(e){status.textContent=e.message;}finally{busy=false;toggle.disabled=false;save.disabled=false;}}
+ toggle.addEventListener('click',()=>change(!a.enabled,a.alias||''));settings.addEventListener('click',()=>{editor.hidden=!editor.hidden;if(!editor.hidden)alias.focus();});save.addEventListener('click',()=>change(true,alias.value.trim()));
+ row.append(icon,label,settings,toggle);item.append(row,editor);list.append(item);
+ }
+ if(!list.children.length)list.append(el('p','native-muted','No matching applications.'));
+ }
+ all.addEventListener('click',()=>{onlyEnabled=false;render();});enabled.addEventListener('click',()=>{onlyEnabled=true;render();});auxiliary.addEventListener('click',()=>{showAux=!showAux;render();});
+ filters.append(all,enabled,auxiliary,count);search.addEventListener('input',render);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
+ const footer=el('div','native-footer');footer.append(el('span','native-muted','Permissions are stored on this device.'),close);
+ dialog.append(heading,subtitle,search,filters,list,status,footer);document.body.append(dialog);render();dialog.showModal();
 }
 nativeButton.addEventListener('click',async()=>{try{if(await chrome.permissions.request({permissions:['nativeMessaging']})){await refreshNative();if(nativeConnected)await manageNative();}}catch(e){$('#search-hint').textContent='Native agent: '+e.message;}});
 chrome.permissions.onRemoved.addListener(refreshNative);
