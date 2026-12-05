@@ -1,3 +1,4 @@
+mod discovery;
 use serde::Deserialize;
 use serde_json::{json,Value};
 use std::io::{self,Read,Write};
@@ -15,6 +16,7 @@ fn handle(b:&[u8],launch:impl FnOnce(&str)->bool)->Value{
  let Ok(r)=serde_json::from_slice::<Request>(b) else{return json!({"ok":false,"error":"Invalid request"})};
  if r.version!=1{return json!({"ok":false,"error":"Unsupported version"})}
  match (r.op.as_str(),r.id.as_deref()){
+ ("discover",None)=>json!({"ok":true,"version":1,"candidates":discovery::discover()}),
  ("list",None)=>json!({"ok":true,"version":1,"actions":ACTIONS.iter().map(|(id,title,_)|json!({"id":id,"title":title})).collect::<Vec<_>>()}),
  ("launch",Some(id))=>match ACTIONS.iter().find(|(key,_,_)|*key==id){Some((_,_,exe)) if launch(exe)=>json!({"ok":true}),Some(_)=>json!({"ok":false,"error":"Launch failed"}),None=>json!({"ok":false,"error":"Action not approved"})},
  _=>json!({"ok":false,"error":"Unsupported operation"})
