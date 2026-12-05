@@ -1,6 +1,50 @@
-# Experimental Windows native agent
-Build with Rust stable and MSVC tools: cargo test --manifest-path apps/native-agent/Cargo.toml; cargo build --release --manifest-path apps/native-agent/Cargo.toml.
-Prepare and reload the extension. Copy its ID from the extensions page. In PowerShell run .\scripts\register-native-windows.ps1 -Browser opera -ExtensionId YOUR_ID.
-Opera registry discovery is experimental. Chrome can be registered separately with -Browser chrome and its own ID.
-Click Connect native agent and approve permission. Type calc, notepad or explorer and explicitly select the native suggestion. Registration approves only these fixed system apps; no custom paths or arguments. No HTTP server.
-To uninstall, remove the corresponding HKCU NativeMessagingHosts/com.launchdeck.agent key, revoke permission and remove installed files in LOCALAPPDATA/LaunchDeck. Generate and commit Cargo.lock after first successful build. No CI/CD.
+# LaunchDeck Native Agent — optional Windows add-on
+
+The browser extension is the main product and works without this add-on. Install the agent only if you want to launch approved local applications. This experimental version supports Calculator, Notepad and File Explorer. Custom applications and folders are not yet implemented. Opera Native Messaging compatibility remains unverified.
+
+## Install from source
+
+1. Install Rust stable and MSVC build tools on Windows.
+2. From the repository root run:
+
+```sh
+cargo test --manifest-path apps/native-agent/Cargo.toml
+cargo build --release --manifest-path apps/native-agent/Cargo.toml
+node scripts/prepare-browser.mjs opera
+```
+
+3. Load or reload dist/opera in opera://extensions and copy the extension ID.
+4. From PowerShell in the repository root:
+
+```powershell
+.\scripts\register-native-windows.ps1 -Browser opera -ExtensionId YOUR_ID
+```
+
+For Chrome use -Browser chrome and the Chrome extension ID. The script installs the executable and host manifest in LOCALAPPDATA/LaunchDeck and registers the host under HKCU. No administrator rights required. Review the script before running it.
+
+5. Open LaunchDeck, click Connect native agent and grant the optional Native Messaging permission.
+6. Type calc, notepad or explorer and explicitly select the native suggestion.
+
+## Security and scope
+
+The agent accepts only versioned list and launch requests for fixed action IDs. It does not accept arbitrary executable paths, shell commands or arguments. Registration approves the three fixed actions for the specified extension ID. No local HTTP server or synchronized execution grants. Browser URI support is a separate feature; registered URI schemes may work without a native host, but LaunchDeck currently supports HTTP(S) only.
+
+## Troubleshooting
+
+If connection fails, verify the extension ID, installed executable, registry entry and browser permission. Opera registry discovery is experimental; report errors rather than disabling security protections. Web features remain available without the agent.
+
+## Uninstall
+
+Close the agent connection, revoke the optional browser permission (or remove the extension), and remove the applicable registration in PowerShell:
+
+```powershell
+Remove-Item 'HKCU:\Software\Opera Software\NativeMessagingHosts\com.launchdeck.agent' -ErrorAction SilentlyContinue
+# For Chrome, if registered:
+Remove-Item 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.launchdeck.agent' -ErrorAction SilentlyContinue
+```
+
+After removing all registrations, delete the installed files in LOCALAPPDATA/LaunchDeck. Do not remove them while another browser still uses the agent.
+
+## Development
+
+Run node --test tests/*.test.mjs and cargo test --manifest-path apps/native-agent/Cargo.toml. Generate and commit Cargo.lock after the first successful build. No CI/CD.
