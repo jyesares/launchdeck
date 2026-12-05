@@ -1,3 +1,4 @@
+import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import { resolve } from './launcher.mjs';
@@ -124,6 +125,7 @@ function renderTasks() {
   }
 }
 let suggestions=[], selectedSuggestion=0;
+let native=[];
 let usage={};
 try { usage=(await chrome.storage.local.get('launcherUsage')).launcherUsage||{}; } catch {}
 function closeSuggestions(){
@@ -137,6 +139,7 @@ function updateSelection(){
 function launch(item,newTab=false){
   if(!item)return;
   if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
+  if(item.kind==='native'){closeSuggestions();nativeRequest('launch',item.id).then(()=>{$('#search-hint').textContent='Opened '+item.title;}).catch(e=>{$('#search-hint').textContent='Native agent: '+e.message;});return;}
   if(!item.url)return;
   usage[item.id]=(usage[item.id]||0)+1;
   // Record action frequency only; never persist typed queries or visited URLs here.
@@ -155,7 +158,7 @@ function renderActions() {
 }
 function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
-  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage});
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage,native});
   selectedSuggestion=0;root.replaceChildren();
   $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
@@ -335,3 +338,9 @@ await refreshBookmarks();
 chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
+
+const nativeButton=el('button','subtle','Connect native agent');nativeButton.type='button';$('#manage-engines').before(nativeButton);
+async function refreshNative(){try{native=await nativeActions();nativeButton.textContent=native.length?'Native agent connected':'Connect native agent';updateHint();}catch(e){native=[];nativeButton.textContent='Retry native agent';updateHint();$('#search-hint').textContent='Native agent: '+e.message;}}
+nativeButton.addEventListener('click',async()=>{try{if(await chrome.permissions.request({permissions:['nativeMessaging']}))await refreshNative();}catch(e){$('#search-hint').textContent='Native agent: '+e.message;}});
+chrome.permissions.onRemoved.addListener(refreshNative);
+refreshNative();
