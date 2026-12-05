@@ -8,6 +8,14 @@ export function mountWidgets({getLayout,saveLayout}){
  function apply(layout){
   for(const w of layout){const node=nodes.get(w.id);node.hidden=w.hidden;node.style.setProperty('--widget-span',w.width);grid.append(node);}
   grid.classList.toggle('all-hidden',layout.every(w=>w.hidden));
+  // Match CSS grid's sparse placement; compact link-only rows, stretch panel rows.
+  const rows=[];let used=0;
+  for(const w of layout.filter(w=>!w.hidden)){
+   if(!rows.length||used+w.width>3){rows.push([]);used=0;}
+   rows.at(-1).push(w);used+=w.width;
+  }
+  grid.style.setProperty('--widget-rows',rows.map(row=>row.every(w=>w.id==='pinned'||w.id==='frequent')?'minmax(0,max-content)':'minmax(0,1fr)').join(' ')||'minmax(0,1fr)');
+
  }
  function change(next,focusId,action){draft=next;render();if(focusId)editor.querySelector('[data-id="'+focusId+'"] [data-action="'+action+'"]')?.focus();}
  function render(){

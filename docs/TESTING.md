@@ -63,3 +63,5 @@ A browser-level verification is still required before describing this implementa
 - Reset then Cancel must preserve the saved layout; Reset then Done restores defaults.
 - Hide all widgets and restore them. Verify launcher remains usable.
 - Verify compact desktop, small window and keyboard navigation. Widths are discrete thirds; mobile uses one column. Run node --test tests/*.test.mjs.
+
+- Regression: at 1920x1080 and 1366x768, default link-only rows must stay compact, panel row must fill remaining height, and dashboard grid must not scroll globally in either edit or normal mode. Check mixed rows and small-window fallback; overflow belongs inside widgets.

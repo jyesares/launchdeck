@@ -183,8 +183,17 @@ footer { margin-top: 0; }
 @media(min-width:941px) and (min-height:650px){
  .shell{grid-template-rows:auto auto minmax(0,1fr) auto;}
  .shell:has(#widget-editor:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr) auto;}
- .widget-grid{overflow:auto;grid-auto-rows:minmax(150px,1fr);}
- .widget-grid:has(>[data-widget="pinned"]:first-child):has(>[data-widget="frequent"]:nth-child(2)){grid-auto-rows:minmax(150px,1fr);}
+ .widget-grid{overflow:hidden;grid-template-rows:var(--widget-rows);grid-auto-rows:minmax(0,1fr);align-content:start;}
+ .widget-grid>.link-section{max-height:min(19vh,160px);}
+ .widget-grid>.panel{overflow:auto;}
+ .widget-grid .section-heading,.widget-grid .note-toolbar,.widget-grid .inline-form,.widget-grid .small-input{flex-shrink:0;}
+ .widget-grid .shortcut-grid{grid-auto-rows:max-content;}
+ .shell:has(#widget-editor:not([hidden])) .widget-grid>.link-section{max-height:min(14vh,120px);}
+ #widget-editor{max-height:24vh;overflow:auto;}
 }
 @media(max-width:940px),(max-height:649px){.widget-grid{grid-auto-rows:auto;}.widget-grid>.panel{min-height:240px;}}
 @media(max-width:620px){.widget-grid{grid-template-columns:1fr;}.widget-grid>[data-widget]{grid-column:1;}}
+
+/* Compact link rows retain their natural height; panel rows consume remaining space. */
+.widget-grid>.link-section .section-heading{flex-shrink:0;}
+@media(max-width:940px),(max-height:649px){.widget-grid{grid-template-rows:none;}}
