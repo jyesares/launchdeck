@@ -1,5 +1,6 @@
 import { loadState, saveState } from './storage.js';
 import { resolve } from './launcher.mjs';
+import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
 const result = await loadState();
@@ -169,7 +170,19 @@ function showModal(title, inputFields, save) {
   const root = $('#modal-fields'); root.replaceChildren();
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
-    const input = el('input'); input.name = field.key; input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = !field.optional;
+    if(field.options){
+      const group=el('fieldset','pattern-group');
+      group.append(el('legend','',field.label));
+      for(const [value,title,description] of field.options){
+        const choice=el('label','pattern-choice');
+        const radio=el('input');radio.type='radio';radio.name=field.key;radio.value=value;radio.checked=value===(field.value||'');
+        const copy=el('span','pattern-copy');copy.append(el('strong','',title),el('small','',description));
+        choice.append(radio,copy);group.append(choice);
+      }
+      if(field.help)group.append(el('small','pattern-help',field.help));
+      root.append(group);continue;
+    }
+    const input=el('input');input.name=field.key;input.value=field.value||'';input.placeholder=field.placeholder||'';input.required=!field.optional;
     label.append(input); root.append(label);
   }
   $('#modal-form').onsubmit = event => {
@@ -180,12 +193,12 @@ function showModal(title, inputFields, save) {
   };
   $('#modal').showModal(); root.querySelector('input')?.focus();
 }
-function editAction(existing = null) {
+function editAction(existing = null, defaults = {}) {
   showModal(existing ? 'Edit '+existing.name : 'Add search action', [
-    {key:'name',label:'Name',value:existing?.name,placeholder:'Azure DevOps'},
-    {key:'alias',label:'Alias',value:existing?.alias,placeholder:'ado'},
-    {key:'template',label:'URL template (%s)',value:existing?.template,placeholder:'https://example.com/search?q=%s'},
-    {key:'pattern',label:'Auto-detect (optional: number or ticket)',value:existing?.pattern,placeholder:'number',optional:true}
+    {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
+    {key:'alias',label:'Alias',value:existing?.alias ?? defaults.alias,placeholder:'ado'},
+    {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
+    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Any text · e.g. emp Juan García'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
     if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
@@ -193,6 +206,37 @@ function editAction(existing = null) {
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist();
   });
+}
+function createActionFromUrl(initial=''){
+  const dialog=$('#modal'),root=$('#modal-fields'),error=$('#modal-error');
+  $('#modal-title').textContent='Create action from URL';error.textContent='';root.replaceChildren();
+  const label=el('label','field');label.append(el('span','','Example URL'));
+  const input=el('input');input.type='text';input.value=initial;input.placeholder='https://example.com/items/12345';input.required=true;label.append(input);
+  const help=el('p','muted','Choose a suggested variable or highlight the exact value in the URL.');
+  const options=el('div','builder-options'),preview=el('pre','builder-preview','Select a variable to preview the template.');
+  preview.setAttribute('aria-live','polite');
+  const select=el('button','subtle','Use highlighted text');select.type='button';
+  let chosen=null;
+  function choose(start,end){
+    try{chosen=buildTemplate(input.value,start,end);preview.textContent=chosen.template;error.textContent='';}
+    catch(e){chosen=null;preview.textContent='Select a valid variable.';error.textContent=e.message;}
+  }
+  function refresh(){
+    chosen=null;error.textContent='';preview.textContent='Select a variable to preview the template.';options.replaceChildren();
+    for(const item of candidates(input.value)){
+      const button=el('button','subtle',item.value);button.type='button';button.title=item.template;
+      button.addEventListener('click',()=>{input.focus();input.setSelectionRange(item.start,item.end);choose(item.start,item.end);});options.append(button);
+    }
+  }
+  input.addEventListener('input',refresh);
+  select.addEventListener('click',()=>choose(input.selectionStart,input.selectionEnd));
+  root.append(label,help,options,select,preview);
+  $('#modal-form').onsubmit=event=>{
+    event.preventDefault();if(!chosen){error.textContent='Choose a variable first.';return;}
+    const host=new URL(input.value).hostname.replace(/^www\./,'');
+    dialog.close();editAction(null,{name:host,alias:host.split('.')[0].replace(/[^a-z0-9_-]/gi,'').slice(0,24),template:chosen.template,pattern:chosen.pattern});
+  };
+  refresh();dialog.showModal();input.focus();
 }
 function manageActions() {
   const dialog = $('#modal'); const root = $('#modal-fields'); root.replaceChildren();
@@ -207,7 +251,8 @@ function manageActions() {
     row.append(details,edit,remove); list.append(row);
   }
   const add=el('button','primary','+ Add search action'); add.type='button'; add.addEventListener('click',()=>{dialog.close();editAction();});
-  root.append(list,add); $('#modal-form').onsubmit=event=>event.preventDefault(); dialog.showModal();
+  const smart=el('button','primary','+ Create from URL');smart.type='button';smart.addEventListener('click',()=>{dialog.close();createActionFromUrl();});
+  const controls=el('div','builder-options');controls.append(smart,add);root.append(list,controls); $('#modal-form').onsubmit=event=>event.preventDefault(); dialog.showModal();
 }
 $('#modal-cancel').addEventListener('click',()=>$('#modal').close());
 $('#manage-engines').addEventListener('click',manageActions);

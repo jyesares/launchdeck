@@ -149,3 +149,17 @@ footer { margin-top: 0; }
 .suggestion-kind { color:#9cb7d6; font-size:.72rem; text-transform:uppercase; }
 .suggestion-title,.suggestion-detail { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .suggestion-detail { color:#a0aec0; font-size:.78rem; }
+
+.builder-options { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.builder-preview { white-space:pre-wrap; overflow-wrap:anywhere; background:#101823; border:1px solid #354459; border-radius:8px; padding:12px; font-size:.85rem; }
+
+.pattern-group { border:0; padding:0; margin:0; min-width:0; display:grid; gap:7px; }
+.pattern-group legend { padding:0; margin-bottom:8px; font-size:.85rem; color:#c0cede; }
+.pattern-choice { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid #354459; border-radius:9px; background:#141c28; cursor:pointer; }
+.pattern-choice:hover { border-color:#7188a4; }
+.pattern-choice:has(input:checked) { border-color:#83b9f4; background:#22374d; }
+.pattern-choice input[type=radio] { appearance:auto; accent-color:#83b9f4; width:16px; height:16px; margin:0; padding:0; flex:0 0 16px; }
+.pattern-choice:focus-within { outline:2px solid #83b9f4; outline-offset:2px; }
+.pattern-copy { display:grid; gap:3px; min-width:0; }
+.pattern-copy strong { font-size:.85rem; font-weight:600; }
+.pattern-copy small,.pattern-help { color:#aabbd0; font-size:.75rem; }

@@ -38,3 +38,11 @@ A browser-level verification is still required before describing this implementa
 - Verify invalid protocols and credential-bearing URLs are not opened.
 
 - Verify Tab completes partial aliases and selected bookmark URLs without opening them; Shift+Tab and Tab without completion retain focus navigation.
+
+## Action builder
+
+- Manage actions → Create from URL. Paste https://dev.azure.com/org/project/_workitems/edit/12345 and select 12345. Verify preview and editable name, alias, pattern and template on the next screen.
+- Select a query value manually, including an encoded value. Verify only the selected occurrence is replaced.
+- Reject credentials, non-HTTP(S) URLs, hostname selections and partial percent escapes. Editing the example invalidates the preview.
+- Cancel at either step; no action should be saved. Existing manual editor remains available.
+- Run `node --test tests/action-builder.test.mjs` locally.
