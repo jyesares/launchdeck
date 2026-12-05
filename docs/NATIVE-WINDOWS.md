@@ -1,6 +1,6 @@
 # LaunchDeck Native Agent — optional Windows add-on
 
-The browser extension is the main product and works without this add-on. Install the agent only if you want to launch approved local applications. This experimental version supports Calculator, Notepad and File Explorer. Custom applications and folders are not yet implemented. Opera Native Messaging compatibility remains unverified.
+The browser extension is the main product and works without this add-on. Install the agent only if you want to launch approved local applications. This experimental version supports Calculator, Notepad and File Explorer. Custom applications and folders are not yet implemented. Opera Native Messaging has been manually validated using the Chrome-compatible HKCU registry path, without Chrome installed.
 
 ## Install from source
 
@@ -31,15 +31,14 @@ The agent accepts only versioned list and launch requests for fixed action IDs. 
 
 ## Troubleshooting
 
-If connection fails, verify the extension ID, installed executable, registry entry and browser permission. Opera registry discovery is experimental; report errors rather than disabling security protections. Web features remain available without the agent.
+If connection fails, verify the extension ID, installed executable, registry entry and browser permission. Opera and Chrome use the same HKCU Google Chrome NativeMessagingHosts registration. The installer refuses to overwrite a different browser registration; simultaneous browser setup is not yet supported. If PowerShell blocks the reviewed script, use Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force for the current session only. Web features remain available without the agent.
 
 ## Uninstall
 
 Close the agent connection, revoke the optional browser permission (or remove the extension), and remove the applicable registration in PowerShell:
 
 ```powershell
-Remove-Item 'HKCU:\Software\Opera Software\NativeMessagingHosts\com.launchdeck.agent' -ErrorAction SilentlyContinue
-# For Chrome, if registered:
+ # Shared Chrome/Opera registration (remove only if no longer needed):
 Remove-Item 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.launchdeck.agent' -ErrorAction SilentlyContinue
 ```
 
