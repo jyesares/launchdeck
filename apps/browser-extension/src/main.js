@@ -170,7 +170,10 @@ function showModal(title, inputFields, save) {
   const root = $('#modal-fields'); root.replaceChildren();
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
-    const input = el('input'); input.name = field.key; input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = !field.optional;
+    const input = el(field.options ? 'select' : 'input'); input.name = field.key;
+    if(field.options){for(const [value,title] of field.options){const option=el('option','',title);option.value=value;input.append(option);}}
+    input.value = field.value || ''; input.placeholder = field.placeholder || ''; input.required = !field.optional;
+    if(field.help){label.append(input,el('small','muted',field.help));root.append(label);continue;}
     label.append(input); root.append(label);
   }
   $('#modal-form').onsubmit = event => {
@@ -186,7 +189,7 @@ function editAction(existing = null, defaults = {}) {
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Alias',value:existing?.alias ?? defaults.alias,placeholder:'ado'},
     {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
-    {key:'pattern',label:'Auto-detect (optional: number or ticket)',value:existing?.pattern ?? defaults.pattern,placeholder:'number',optional:true}
+    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only — any text'],['number','Numeric input (12345)'],['ticket','Ticket ID (ABC-123)']],help:'All actions accept text through their alias. This setting only controls suggestions without an alias.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
     if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
