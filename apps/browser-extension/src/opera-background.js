@@ -2,6 +2,8 @@
 // internal start pages; never redirect an empty or arbitrary external URL.
 const dashboard = chrome.runtime.getURL('index.html');
 const startPages = new Set([
+  'chrome://startpageshared', 'chrome://startpageshared/',
+  'opera://startpageshared', 'opera://startpageshared/',
   'opera://startpage', 'opera://startpage/', 'opera://newtab', 'opera://newtab/',
   'chrome://startpage', 'chrome://startpage/', 'chrome://newtab', 'chrome://newtab/'
 ]);
@@ -17,9 +19,9 @@ chrome.tabs.onCreated.addListener(tab => {
 });
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (!created.has(tabId)) return;
-  const url = tab.pendingUrl || change.url || tab.url;
+  const url = change.url || tab.pendingUrl || tab.url;
   if (startPages.has(url)) redirect(tabId, url);
-  else if (url && url !== 'about:blank') created.delete(tabId);
+  else if (change.status === 'complete' && url && url !== 'about:blank') created.delete(tabId);
 });
 chrome.tabs.onRemoved.addListener(tabId => created.delete(tabId));
 chrome.action.onClicked.addListener(() => chrome.tabs.create({url: dashboard}));
