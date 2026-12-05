@@ -1,3 +1,4 @@
+import {normalizeLayout} from './widget-layout.mjs';
 const KEY = 'launchdeck.v1';
 
 const DEFAULT_ACTIONS = [
@@ -13,6 +14,7 @@ export function normalize(raw) {
     notes: Array.isArray(obj.notes) ? obj.notes.filter(n => n && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.body === 'string') : typeof obj.note === 'string' && obj.note.length ? [{id:'legacy-note',title:'Quick note',body:obj.note}] : [],
     tasks: Array.isArray(obj.tasks) ? obj.tasks.filter(t => t && typeof t.title === 'string').slice(0, 200) : [],
     actions: Array.isArray(obj.actions) && obj.actions.length ? obj.actions.filter(a => a && typeof a.template === 'string') : DEFAULT_ACTIONS.map(a => ({ ...a })),
+    layout: normalizeLayout(obj.layout),
     preferredAction: typeof obj.preferredAction === 'string' ? obj.preferredAction : 'google',
   };
 }
@@ -42,7 +44,7 @@ export function encode(state){
     }
   }
   // Order metadata can itself exceed a single item; split by collection and page.
-  const meta={version:2,preferredAction:data.preferredAction,pages:{}};
+  const meta={version:2,preferredAction:data.preferredAction,layout:data.layout,pages:{}};
   for(const group of groups){
     let page=[],i=0;
     const flush=()=>{records[PREFIX+'order.'+group+'.'+i++]=page;page=[];};
@@ -53,7 +55,7 @@ export function encode(state){
 }
 export function decode(records){
   const meta=records[META];if(meta?.version!==2)throw Error('Missing storage metadata');
-  const state={preferredAction:meta.preferredAction};
+  const state={preferredAction:meta.preferredAction,layout:meta.layout};
   for(const group of groups){
     state[group]=[];
     for(let i=0;i<meta.pages[group];i++){

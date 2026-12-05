@@ -55,3 +55,13 @@ A browser-level verification is still required before describing this implementa
 - Modify one task and verify only changed keys are written; delete a record and verify it stays deleted after reload.
 - Simulate quota exhaustion or sync failure; verify local backup survives and status shows Saved locally. Reduce data and save again to retry sync.
 - Run node --test tests/*.test.mjs locally. Concurrent edits across tabs/devices are not conflict-resolved in this phase.
+
+## Widget customization
+
+- Customize: hide, resize and reorder widgets using drag handles or arrow buttons. Verify live preview, Cancel and Done.
+- Reload after Done; verify layout and existing widget content. Restore hidden widgets and check their data.
+- Reset then Cancel must preserve the saved layout; Reset then Done restores defaults.
+- Hide all widgets and restore them. Verify launcher remains usable.
+- Verify compact desktop, small window and keyboard navigation. Widths are discrete thirds; mobile uses one column. Run node --test tests/*.test.mjs.
+
+- Regression: at 1920x1080 and 1366x768, default link-only rows must stay compact, panel row must fill remaining height, and dashboard grid must not scroll globally in either edit or normal mode. Check mixed rows and small-window fallback; overflow belongs inside widgets.
