@@ -23,12 +23,14 @@ fn fingerprint(path:&Path)->Option<String>{
  if bytes.len()>1024*1024{return None}
  Some(hash(&bytes))
 }
-pub fn applications()->Vec<Application>{
+pub fn applications()->Vec<Application>{collect(true)}
+pub fn lightweight()->Vec<Application>{collect(false)}
+fn collect(resolve:bool)->Vec<Application>{
  discovery::discover().into_iter().filter_map(|c|{
  let fingerprint=fingerprint(&c.path)?;
  let id=hash(c.path.to_str()?.as_bytes());
  let auxiliary=auxiliary(&c.title);
- let identity=shortcut_identity(&c.path);
+ let identity=if resolve{shortcut_identity(&c.path)}else{None};
  Some(Application{id,title:c.title,path:c.path,fingerprint,auxiliary,identity})
  }).collect()
 }
