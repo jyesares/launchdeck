@@ -8,7 +8,7 @@ The Chrome manifest contains a fixed public development key. Opera retains its e
 
 On both devices, sign in with the same permitted Google account and enable bookmark and extension-data synchronization where available. In chrome://settings/syncSetup review account/sync settings; if existing Windows bookmarks are stored only on the device, use Chrome's option to save them to the account. Verify the tree in chrome://bookmarks/ before diagnosing LaunchDeck. Chrome UI labels may vary by version. Review chrome://policy/ if settings are managed; never bypass corporate restrictions.
 
-Bookmarks and folders are browser-owned and do not consume LaunchDeck's extension sync quota. LaunchDeck separately synchronizes notes, tasks, pinned shortcuts, web actions and layout through chrome.storage.sync. The same extension ID is required, and sync is best effort. Native grants and protocol apps remain local.
+Bookmarks and folders are browser-owned and do not consume LaunchDeck's extension sync quota. LaunchDeck separately synchronizes notes, tasks, pinned shortcuts, web actions and layout through chrome.storage.sync. The same extension ID is required, and sync is best effort. Protocol apps remain local.
 
 Download the [alpha preview](https://github.com/jyesares/launchdeck/releases/tag/v0.1.0-alpha.1) for manual installation. Maintainers can publish preview builds with node scripts/release.mjs --version 0.1.0-alpha.1 using authenticated GitHub CLI, without CI/CD.
 
@@ -31,12 +31,12 @@ const input=document.createElement('input');input.type='file';input.accept='.jso
 input.onchange=async()=>{const {saveState}=await import('./src/storage.js');console.log(await saveState(JSON.parse(await input.files[0].text())));location.reload();};input.click();
 ```
 
-Import replaces the synced dashboard state; do not use on a populated destination. Native grants and protocol apps are not included. Browser bookmarks use Chrome's own export/import and sync.
+Import replaces the synced dashboard state; do not use on a populated destination. Protocol apps are not included. Browser bookmarks use Chrome's own export/import and sync.
 
 ## Validation
 
-Check the same extension ID on both devices, bookmarks and folder structure, then create a disposable note and action on Windows and verify on macOS after reopening the dashboard. Repeat in reverse. Avoid simultaneous editing until conflict handling is implemented. No native binary is included.
+Check the same extension ID on both devices, bookmarks and folder structure, then create a disposable note and action on Windows and verify on macOS after reopening the dashboard. Repeat in reverse. Avoid simultaneous editing until conflict handling is implemented. No native binary is included or required.
 
 ## Preview validation results
 
-Owner confirmed both ZIP archives generated locally and all seven Opera installation checks passed, including persistence of notes and tasks after closing and reopening the browser. Owner confirmed release v0.1.0-alpha.1 published with 37 passing tests and both browser ZIPs. All nine corporate Windows Chrome checks passed. On corporate macOS Chrome, notes, tasks, pinned shortcuts and web actions from Windows were observed working. Native bookmarks synchronized after enabling Chrome account sync on both devices and saving existing Windows bookmarks to the account. Owner subsequently confirmed macOS-to-Windows note creation, task modification and bookmark creation, widget layout synchronization and identical extension IDs. Bidirectional synchronization is validated for the tested scenarios; macOS native agent remains pending.
+Owner confirmed both ZIP archives generated locally and all seven Opera installation checks passed, including persistence of notes and tasks after closing and reopening the browser. Owner confirmed release v0.1.0-alpha.1 published with 37 passing tests and both browser ZIPs. All nine corporate Windows Chrome checks passed. On corporate macOS Chrome, notes, tasks, pinned shortcuts and web actions from Windows were observed working. Native bookmarks synchronized after enabling Chrome account sync on both devices and saving existing Windows bookmarks to the account. Owner subsequently confirmed macOS-to-Windows note creation, task modification and bookmark creation, widget layout synchronization and identical extension IDs. Bidirectional synchronization is validated for the tested scenarios; Native agent development is retired; the Windows experiment is archived.

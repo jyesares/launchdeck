@@ -44,7 +44,7 @@ export function approvedLaunch(app,url){
  const prefix=app.url.slice(0,-2);if(!url.startsWith(prefix))return false;
  try{return expandExternal(app.url,decodeURIComponent(url.slice(prefix.length)))===url;}catch{return false;}
 }
-export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},native=[],protocolApps=[]}={}) {
+export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},protocolApps=[]}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
   const explicit=split&&actions.find(a=>parseAliases(a.alias).includes(split[1].toLowerCase()));
@@ -57,7 +57,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   const app=split&&protocolApps.find(a=>a.enabled&&approvedAppUrl(a)&&a.alias.toLowerCase()===split[1].toLowerCase()&&a.url.includes('%s'));
   if(app){const url=expandExternal(app.url,split[2]);return url?[{kind:'external',id:app.id,title:app.title+' · '+split[2],detail:url,url,score:1000}]:[];}
   if(explicit){search(explicit,split[2].trim(),1000);return results;}
-  for(const a of native){if(a.id===lower||a.title.toLowerCase().includes(lower)||(a.alias&&a.alias.toLowerCase().startsWith(lower)))results.push({kind:'native',id:a.id,title:a.title,detail:'Open local application',score:950});}
+
 
   for(const a of protocolApps){if(a.enabled&&approvedAppUrl(a)&&(a.alias.toLowerCase().startsWith(lower)||a.title.toLowerCase().includes(lower)))results.push(a.url.includes('%s')?{kind:'alias',id:a.id,title:a.title,detail:'Type a parameter after '+a.alias,fill:a.alias+' ',score:960}:{kind:'external',id:a.id,title:a.title,detail:a.url,url:a.url,score:960});}
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
@@ -80,5 +80,5 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   search(preferred,q,60);
   for(const a of actions)if(a!==preferred&&a.pattern==='always')search(a,q,39);
   results.sort((a,b)=>(b.score+Math.min(20,usage[b.id]||0))-(a.score+Math.min(20,usage[a.id]||0)));
-  const seen=new Set();return results.filter(r=>{const key=r.kind==='native'?'native:'+r.id:r.url||r.fill;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
+  const seen=new Set();return results.filter(r=>{const key=r.url||r.fill;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
 }

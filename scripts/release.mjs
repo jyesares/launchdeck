@@ -23,4 +23,4 @@ run(process.execPath,['--test',...tests]);
 run(process.execPath,[join(root,'scripts/package-browser.mjs')]);
 if(capture('git',['status','--porcelain']))throw Error('Packaging changed tracked files');
 const assets=['chrome','opera'].map(browser=>join(root,'dist/release','launchdeck-'+browser+'-'+manifest.version+'.zip'));
-run('gh',['release','create',tag,...assets,'--repo',repo,'--target',head,'--prerelease','--title','LaunchDeck '+version,'--notes','Preview build for manual testing. Extract the browser ZIP and load the folder in developer mode. Opera installation and persistence validated; Chrome cross-device sync pending validation. Corporate policies may restrict installation. Native agents are not included. No CI/CD used.']);
+run('gh',['release','create',tag,...assets,'--repo',repo,'--target',head,'--prerelease','--title','LaunchDeck '+version,'--notes','Preview build for manual testing. Extract the browser ZIP and load the folder in developer mode. Opera installation and persistence validated; Chrome cross-device sync validated. Corporate policies may restrict installation. No native agent is required. No CI/CD used.']);

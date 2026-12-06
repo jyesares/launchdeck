@@ -9,7 +9,6 @@ Open-source, local-first new-tab dashboard and universal action launcher.
 | Component | Required? | Purpose |
 | --- | --- | --- |
 | Browser extension | Yes | Dashboard, widgets, bookmarks, notes, tasks and web actions |
-| Native Agent | No | Optional local application launching on Windows (experimental) |
 
 The extension works independently. You do not need Rust, a native executable, administrator privileges or a local server to use its browser features.
 
@@ -31,17 +30,11 @@ Features include pinned sites, bookmarks, frequently visited pages, notes, tasks
 
 ## Data and synchronization
 
-LaunchDeck reads native browser bookmarks and folders without duplicating them. Chrome manages their account synchronization independently of the extension's 100 KiB sync quota. LaunchDeck uses extension storage for pinned shortcuts, notes, tasks, web actions and widget layout, with local backup on sync failure. Native application approvals and protocol apps remain local. Chrome-to-Chrome synchronization has been observed on Windows and macOS; cross-browser sync is not guaranteed. See [architecture](docs/ARCHITECTURE.md) and [setup](docs/CROSS-PLATFORM.md).
+LaunchDeck reads native browser bookmarks and folders without duplicating them. Chrome manages their account synchronization independently of the extension's 100 KiB sync quota. LaunchDeck uses extension storage for pinned shortcuts, notes, tasks, web actions and widget layout, with local backup on sync failure. Protocol app approvals remain local. Chrome-to-Chrome synchronization has been observed on Windows and macOS; cross-browser sync is not guaranteed. See [architecture](docs/ARCHITECTURE.md) and [setup](docs/CROSS-PLATFORM.md).
 
-## Optional: LaunchDeck Native Agent
+## Application URI actions
 
-The Windows agent is experimental and requires separate installation and explicit browser permission. It communicates through Native Messaging, not HTTP. Windows Start Menu applications can be discovered and explicitly approved locally. Public native binary distribution remains blocked pending antivirus and security validation.
-
-See [Windows agent installation, testing and removal](docs/NATIVE-WINDOWS.md).
-
-### URI actions versus native actions
-
-The extension supports HTTP(S) actions and explicitly approved, validated external application URI actions without an agent. The agent is for approved local actions that cannot be expressed as supported browser URLs. It is not required for normal web navigation.
+Approved application links remain supported without a native agent. The native-agent experiment is archived in [archive/native-agent-experiment](https://github.com/jyesares/launchdeck/tree/archive/native-agent-experiment) and is not part of the active product.
 
 ## Project docs
 
