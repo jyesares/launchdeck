@@ -65,3 +65,10 @@ A browser-level verification is still required before describing this implementa
 - Verify compact desktop, small window and keyboard navigation. Widths are discrete thirds; mobile uses one column. Run node --test tests/*.test.mjs.
 
 - Regression: at 1920x1080 and 1366x768, default link-only rows must stay compact, panel row must fill remaining height, and dashboard grid must not scroll globally in either edit or normal mode. Check mixed rows and small-window fallback; overflow belongs inside widgets.
+
+## Native-agent retirement regression
+
+- Apps opens the URI manager; existing URI configurations remain available and no agent connection controls appear.
+- Approved URI actions remain usable; unapproved routes are rejected.
+- Both manifests omit nativeMessaging. No native executable is required.
+- Run `node --test tests/*.test.mjs apps/browser-extension/src/*.test.mjs` before merging phase 8.
