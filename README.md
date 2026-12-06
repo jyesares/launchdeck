@@ -15,7 +15,9 @@ The extension works independently. You do not need Rust, a native executable, ad
 
 ## Install the browser extension
 
-Clone: `git clone https://github.com/jyesares/launchdeck.git`.
+Download the [browser preview release](https://github.com/jyesares/launchdeck/releases), extract the appropriate ZIP into a permanent folder and load it unpacked in developer mode. No development tools are required on the destination machine. See [cross-platform setup](docs/CROSS-PLATFORM.md).
+
+For development, clone: `git clone https://github.com/jyesares/launchdeck.git`.
 
 For Chrome, open chrome://extensions, enable Developer mode, and load unpacked from apps/browser-extension. For Opera, run:
 
@@ -27,15 +29,19 @@ Open opera://extensions, enable Developer mode and load dist/opera. Disable othe
 
 Features include pinned sites, bookmarks, frequently visited pages, notes, tasks, customizable widget layout, URL-template actions, universal launcher and best-effort sync with local backup.
 
+## Data and synchronization
+
+LaunchDeck reads native browser bookmarks and folders without duplicating them. Chrome manages their account synchronization independently of the extension's 100 KiB sync quota. LaunchDeck uses extension storage for pinned shortcuts, notes, tasks, web actions and widget layout, with local backup on sync failure. Native application approvals and protocol apps remain local. Chrome-to-Chrome synchronization has been observed on Windows and macOS; cross-browser sync is not guaranteed. See [architecture](docs/ARCHITECTURE.md) and [setup](docs/CROSS-PLATFORM.md).
+
 ## Optional: LaunchDeck Native Agent
 
-The Windows agent is experimental and requires separate installation and explicit browser permission. It communicates through Native Messaging, not HTTP. The initial allowlist contains Calculator, Notepad and File Explorer only. Custom applications, files and folders are planned, not yet implemented.
+The Windows agent is experimental and requires separate installation and explicit browser permission. It communicates through Native Messaging, not HTTP. Windows Start Menu applications can be discovered and explicitly approved locally. Public native binary distribution remains blocked pending antivirus and security validation.
 
 See [Windows agent installation, testing and removal](docs/NATIVE-WINDOWS.md).
 
 ### URI actions versus native actions
 
-The extension currently supports HTTP(S) actions. Browsers can also hand certain registered URI schemes to installed applications without an agent; support for those schemes in LaunchDeck is planned and must be restricted and validated. The agent is for approved local actions that cannot be expressed as supported browser URLs. It is not required for normal web navigation.
+The extension supports HTTP(S) actions and explicitly approved, validated external application URI actions without an agent. The agent is for approved local actions that cannot be expressed as supported browser URLs. It is not required for normal web navigation.
 
 ## Project docs
 
