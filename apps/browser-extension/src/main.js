@@ -10,6 +10,7 @@ const result = await loadState();
 let state = result.state;
 let storageMode = result.mode;
 let bookmarkSites = [];
+let bookmarkTree = [];
 let topSites = [];
 let noteTimer;
 let activeNoteId = state.notes[0]?.id;
@@ -342,11 +343,37 @@ clock();setInterval(clock,30000);
 mountWidgets({getLayout:()=>state.layout,saveLayout:layout=>{state.layout=layout;return persist();}});
 renderPinned();renderTasks();renderActions();updateHint();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
-async function refreshBookmarks(){try{bookmarkSites=flatten(await chrome.bookmarks.getTree());}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
+async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
 await refreshBookmarks();
 chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
+chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
+chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
+const explore=el('button','subtle','Explore folders');explore.type='button';$('#bookmark-count').before(explore);
+explore.onclick=()=>{
+ const dialog=el('dialog','native-manager'),search=el('input','native-search'),crumb=el('div','builder-options'),list=el('div','bookmark-list'),controls=el('div','builder-options');
+ search.placeholder='Search all bookmarks…';search.setAttribute('aria-label','Search all bookmarks');
+ let path=[],grid=false;
+ const button=(title,fn)=>{const b=el('button','subtle',title);b.type='button';b.onclick=fn;return b;};
+ const roots=()=>bookmarkTree.flatMap(n=>n.children||[]);
+ function render(){
+  crumb.replaceChildren(button('Bookmarks',()=>{path=[];search.value='';render();}));
+  path.forEach((folder,i)=>crumb.append(button(folder.title||'Folder',()=>{path=path.slice(0,i+1);search.value='';render();})));
+  const q=search.value.trim().toLowerCase();
+  const nodes=q?bookmarkSites.filter(n=>(n.title+' '+n.url).toLowerCase().includes(q)):path.at(-1)?.children||roots();
+  list.replaceChildren();list.style.cssText=grid?'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;overflow:auto;min-height:0':'overflow:auto;min-height:0';
+  for(const n of nodes){
+   if(!n.url){list.append(button('📁 '+(n.title||'Folder'),()=>{path.push(n);search.value='';render();}));continue;}
+   if(!safeUrl(n.url))continue;
+   const a=el('a','bookmark',n.title||displayHost(n.url));a.href=n.url;a.rel='noopener noreferrer';a.title=n.url;
+   const row=el('div','bookmark-row');row.append(a,pinButton(n));list.append(row);
+  }
+  if(!list.children.length)list.append(el('p','empty','No bookmarks found.'));
+ }
+ controls.append(button('List / Grid',()=>{grid=!grid;render();}),button('Close',()=>dialog.close()));
+ search.oninput=render;dialog.append(el('h2','','Bookmark explorer'),search,crumb,list,controls);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);render();dialog.showModal();
+};
 
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 let nativeConnected=false;
