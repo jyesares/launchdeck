@@ -219,10 +219,10 @@ function editAction(existing = null, defaults = {}) {
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Alias',value:existing?.alias ?? defaults.alias,placeholder:'ado'},
     {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
-    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Any text · e.g. emp Juan García'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
+    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Explicit alias · e.g. emp Juan García'],['always','Always suggest','Suggest for any search text'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
-    if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
+    if(!['','always','number','ticket'].includes(data.pattern.trim()))return 'Choose a valid suggestion pattern.';
     const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim(),pattern:data.pattern.trim()};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist();
