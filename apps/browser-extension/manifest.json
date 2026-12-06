@@ -13,5 +13,6 @@
   },
   "optional_permissions": [
     "nativeMessaging"
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyBAJ2bLcANzzL+LU9p7xv3Rh9ldf2q83ptxU18jKSh65ET0yFREsXc1LgWIvgW+dRTmngLkcySMQtwSz/82pErXSda4E2KMBIoA896xW3okuhdz3Ood6de1WUkoyvW5RdBLzyXo/u+AlscsaltN/EzC3jMEOQa1Bas/TIP0ZmWSmu8YJ54L0gQn0sQwqjBkaW/dLRVnhqu+gjs5cDAaoO0aV3YTglbL1RNxqOY5IVh1vrgpo7kaa/KnyMdyz0uv04jeb3Ufa0GAmDk5uH7h7tmlU90BJlOXceeKUFdaVSLUnt6wmB4RvmEkRXkZIwAH7JuQ7X+5E//7fooadAMmk4QIDAQAB"
 }
