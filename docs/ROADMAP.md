@@ -34,7 +34,7 @@ Owner confirmed all 37 JavaScript tests and manual Opera validation. ChatGPT pro
 
 Owner has corporate Windows and macOS machines available. Validate Chrome bookmark and extension sync, stable extension identity, and native messaging subject to organizational policies; do not bypass restrictions.
 
-Alpha v0.1.0-alpha.1 published manually with 37 passing tests. Corporate Windows Chrome installation passed all nine checks. Owner observed Windows-to-macOS sync of notes, tasks, pinned shortcuts and web actions. Native bookmarks synchronized after enabling Chrome account sync and saving local Windows bookmarks to the account. Browser-owned bookmarks remain independent of extension storage quota by design. Reverse-direction edits, explicit ID comparison, layout sync and macOS native agent remain pending. See CROSS-PLATFORM.md.
+Alpha v0.1.0-alpha.1 published manually with 37 passing tests. Corporate Windows Chrome installation passed all nine checks. Owner observed Windows-to-macOS sync of notes, tasks, pinned shortcuts and web actions. Native bookmarks synchronized after enabling Chrome account sync and saving local Windows bookmarks to the account. Browser-owned bookmarks remain independent of extension storage quota by design. Owner confirmed all five final checks: reverse-direction note, task and bookmark changes, widget layout synchronization and identical extension IDs. Cross-platform sync validation is complete; macOS native agent remains pending. See CROSS-PLATFORM.md.
 
 ## Phase 9 workspace concept
 
