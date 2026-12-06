@@ -11,8 +11,8 @@ CI/CD remains intentionally out of scope.
 | 5 | Storage v2 | Merged |
 | 6 | Widget customization | Merged |
 | 7 | Optional Windows agent and external application links | Functional block complete; distribution blocked |
-| 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Validated |
-| 8 | macOS agent | Planned |
+| 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Merged |
+| 8 | Cross-platform sync and macOS agent | In progress |
 | 9 | UX/UI, accessibility and performance | Planned |
 | 10 | Public distribution | Planned |
 
@@ -33,6 +33,8 @@ Owner confirmed all 37 JavaScript tests and manual Opera validation. ChatGPT pro
 ## Phase 8 validation
 
 Owner has corporate Windows and macOS machines available. Validate Chrome bookmark and extension sync, stable extension identity, and native messaging subject to organizational policies; do not bypass restrictions.
+
+Alpha v0.1.0-alpha.1 published manually with 37 passing tests. Corporate Windows Chrome installation passed all nine checks. Owner observed Windows-to-macOS sync of notes, tasks, pinned shortcuts and web actions. Native bookmarks synchronized after enabling Chrome account sync and saving local Windows bookmarks to the account. Browser-owned bookmarks remain independent of extension storage quota by design. Reverse-direction edits, explicit ID comparison, layout sync and macOS native agent remain pending. See CROSS-PLATFORM.md.
 
 ## Phase 9 workspace concept
 
