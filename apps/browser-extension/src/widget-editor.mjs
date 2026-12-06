@@ -2,15 +2,19 @@ import {widgets,normalizeLayout,moveWidget,updateWidget} from './widget-layout.m
 export function mountWidgets({getLayout,saveLayout}){
  const grid=document.querySelector('#widget-grid'),editor=document.querySelector('#widget-editor'),toggle=document.querySelector('#edit-layout');
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
- let draft=null,drag=null;
+ let draft=null,drag=null,page='home';
+ const belongs=w=>page==='workspace'?['notes','tasks'].includes(w.id):!['notes','tasks'].includes(w.id);
+ const nav=document.createElement('nav');nav.setAttribute('aria-label','Desktops');nav.style.cssText='display:flex;gap:8px;align-items:center';
+ const tabs=['home','workspace'].map(name=>{const b=document.createElement('button');b.type='button';b.className='subtle';b.textContent=name==='home'?'Home':'Workspace';b.onclick=()=>{draft=null;drag=null;page=name;render();};nav.append(b);return b;});
+ document.querySelector('.topright').prepend(nav);
  const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const button=(text,fn)=>{const b=make('button',text);b.type='button';b.className='subtle';b.addEventListener('click',fn);return b;};
  function apply(layout){
-  for(const w of layout){const node=nodes.get(w.id);node.hidden=w.hidden;node.style.setProperty('--widget-span',w.width);grid.append(node);}
-  grid.classList.toggle('all-hidden',layout.every(w=>w.hidden));
+  for(const w of layout){const node=nodes.get(w.id);node.hidden=w.hidden||!belongs(w);node.style.setProperty('--widget-span',w.width);grid.append(node);}
+  grid.classList.toggle('all-hidden',layout.filter(belongs).every(w=>w.hidden));
   // Match CSS grid's sparse placement; compact link-only rows, stretch panel rows.
   const rows=[];let used=0;
-  for(const w of layout.filter(w=>!w.hidden)){
+  for(const w of layout.filter(w=>!w.hidden&&belongs(w))){
    if(!rows.length||used+w.width>3){rows.push([]);used=0;}
    rows.at(-1).push(w);used+=w.width;
   }
@@ -20,6 +24,7 @@ export function mountWidgets({getLayout,saveLayout}){
  function change(next,focusId,action){draft=next;render();if(focusId)editor.querySelector('[data-id="'+focusId+'"] [data-action="'+action+'"]')?.focus();}
  function render(){
   apply(draft??normalizeLayout(getLayout()));
+  tabs.forEach((b,i)=>{const active=page===(i?'workspace':'home');b.setAttribute('aria-pressed',String(active));b.classList.toggle('active',active);});
   editor.hidden=!draft;toggle.setAttribute('aria-pressed',String(!!draft));toggle.textContent=draft?'Cancel customization':'Customize';
   editor.replaceChildren();if(!draft)return;
   const heading=make('div');heading.className='widget-editor-heading';heading.append(make('strong','Customize dashboard'),make('span','Drag rows to reorder, or use the arrow buttons. Changes are saved only with Done.'));
