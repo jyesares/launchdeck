@@ -10,15 +10,15 @@ CI/CD remains intentionally out of scope.
 | 4 | Action builder | Merged |
 | 5 | Storage v2 | Merged |
 | 6 | Widget customization | Merged |
-| 7 | Optional Windows agent and external application links | Functional block complete; distribution blocked |
+| 7 | Optional Windows agent and external application links | Merged; native experiment subsequently retired |
 | 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Merged |
-| 8 | Cross-platform sync and native-agent retirement | Awaiting regression validation |
-| 9 | UX/UI, accessibility and performance | Planned |
+| 8 | Cross-platform sync and native-agent retirement | URI manager validated; final unit tests pending |
+| 9 | Dynamic desktops, widget architecture, UX/UI and accessibility | Planned |
 | 10 | Public distribution | Planned |
 
 ## Phase 7 closure
 
-Owner confirmed 29 passing local JavaScript tests. Windows agent distribution remains blocked by unresolved antivirus behavior; installer, signing and clean-machine security validation are outstanding. No public binary release is authorized. See NATIVE-WINDOWS.md.
+Owner confirmed 29 passing local JavaScript tests. Windows agent distribution remains blocked by unresolved antivirus behavior; installer, signing and clean-machine security validation are outstanding. No public binary release is authorized. Historical details: [archived Windows experiment](https://github.com/jyesares/launchdeck/tree/archive/native-agent-experiment).
 
 ## Phase 7.1
 
@@ -28,7 +28,7 @@ Owner confirmed 29 passing local JavaScript tests. Windows agent distribution re
 - Preserve the no-global-scroll desktop layout.
 - Validate locally in Opera before merge.
 
-Owner confirmed all 37 JavaScript tests and manual Opera validation. ChatGPT prompt prefill is accepted without automatic submission. Web actions support opt-in generic suggestions and comma-separated aliases. Native and protocol aliases remain single-valued. Specialized bookmark keyboard navigation remains UX backlog.
+Owner confirmed all 37 JavaScript tests and manual Opera validation. ChatGPT prompt prefill is accepted without automatic submission. Web actions support opt-in generic suggestions and comma-separated aliases. Protocol aliases remain single-valued. Specialized bookmark keyboard navigation remains UX backlog.
 
 ## Phase 8 validation
 
