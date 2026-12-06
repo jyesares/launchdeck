@@ -69,7 +69,9 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     if(a.pattern==='number'&&/^\d+$/.test(q))search(a,q,300);
     if(a.pattern==='ticket'&&/^[a-z]+-\d+$/i.test(q))search(a,q,300);
   }
-  search(actions.find(a=>a.id===preferredAction)||actions[0],q,60);
+  const preferred=actions.find(a=>a.id===preferredAction)||actions[0];
+  search(preferred,q,60);
+  for(const a of actions)if(a!==preferred&&a.pattern==='always')search(a,q,39);
   results.sort((a,b)=>(b.score+Math.min(20,usage[b.id]||0))-(a.score+Math.min(20,usage[a.id]||0)));
   const seen=new Set();return results.filter(r=>{const key=r.kind==='native'?'native:'+r.id:r.url||r.fill;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
 }
