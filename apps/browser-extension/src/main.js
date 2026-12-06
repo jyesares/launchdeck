@@ -155,7 +155,7 @@ function launch(item,newTab=false){
   // Record action frequency only; never persist typed queries or visited URLs here.
   if(item.kind==='search')chrome.storage.local.set({launcherUsage:Object.fromEntries(state.actions.map(a=>[a.id,usage[a.id]||0]))}).catch(console.warn);
   closeSuggestions();
-  if(newTab)window.open(item.url,'_blank','noopener,noreferrer');else window.location.assign(item.url);
+  if(newTab||(item.kind==='search'&&state.actions.some(a=>a.id===item.id&&a.openInNewTab===true)))window.open(item.url,'_blank','noopener,noreferrer');else window.location.assign(item.url);
 }
 function renderActions() {
   const root = $('#engines'); root.replaceChildren();
@@ -219,11 +219,12 @@ function editAction(existing = null, defaults = {}) {
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Alias',value:existing?.alias ?? defaults.alias,placeholder:'ado'},
     {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
+    {key:'destination',label:'Open results',value:existing?.openInNewTab?'new':'current',options:[['current','Current tab','Replace this dashboard'],['new','New tab','Keep the dashboard open']]},
     {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Any text · e.g. emp Juan García'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
     if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
-    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim(),pattern:data.pattern.trim()};
+    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim(),pattern:data.pattern.trim(),openInNewTab:data.destination==='new'};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist();
   });
@@ -265,7 +266,7 @@ function manageActions() {
   const list = el('div','actions-list');
   for (const action of state.actions) {
     const row = el('div','action-manage-row'); const details = el('div');
-    details.append(el('strong','',action.name+' · '+action.alias),el('small','',action.template));
+    details.append(el('strong','',action.name+' · '+action.alias+(action.openInNewTab?' · New tab':'')),el('small','',action.template));
     const edit = el('button','subtle','Edit'); edit.type='button'; edit.addEventListener('click',()=>{dialog.close();editAction(action);});
     const remove = el('button','subtle danger','Delete'); remove.type='button'; remove.disabled=state.actions.length===1;
     remove.addEventListener('click',()=>{state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();dialog.close();manageActions();});
