@@ -19,10 +19,18 @@ After MVP validation, refactor into TypeScript modules and extract contracts onl
 
 Chrome Sync is not transactional, may be disabled and is quota limited. Current fallback to local storage does not automatically reconcile conflicts. Do not store secrets.
 
+### Decision: browser-owned bookmarks
+
+Native bookmarks and folder hierarchy remain owned by the browser. LaunchDeck reads them through chrome.bookmarks; it does not replicate the tree into extension storage or implement bookmark synchronization. This avoids duplication, independent conflict resolution and quota consumption, and preserves bookmarks after extension removal. Pinned shortcuts are separate LaunchDeck records and do consume extension quota.
+
+Chrome's native bookmark account sync and extension chrome.storage.sync are separate logical data domains. The latter is scoped to the extension identity and has a total quota of 102400 bytes, 8192 bytes per item and 512 items. Native bookmarks do not count toward those limits. Widget layout is also synced; protocol apps and native grants are local. Local backup is not cloud sync.
+
+Same-account Chrome on Windows and macOS is supported by observed manual validation. Bookmark account sync must be enabled and existing local bookmarks may need to be saved to the account. Cross-browser synchronization is not guaranteed. No LaunchDeck server is required. Reverse-direction validation and concurrent edit conflict handling remain outstanding.
+
 ## Action model
 
 Each search action includes an id, name, alias and an HTTP(S) URL template containing `%s`. `alias query` takes precedence over the selected default engine. Encode the query, validate protocols and require explicit submission. These actions do not alter Chrome's built-in search providers.
 
-## Native integration (future)
+## Native integration
 
 A Rust Native Messaging host with a versioned JSON protocol, restricted extension origin, local allowlist, bounded execution, argument arrays, no general shell interpolation, low privileges and explicit confirmation of risky actions. No background HTTP server. OS-specific registration on Windows/macOS/Linux.
