@@ -197,3 +197,39 @@ footer { margin-top: 0; }
 /* Compact link rows retain their natural height; panel rows consume remaining space. */
 .widget-grid>.link-section .section-heading{flex-shrink:0;}
 @media(max-width:940px),(max-height:649px){.widget-grid{grid-template-rows:none;}}
+
+/* Native applications manager */
+.native-manager{box-sizing:border-box;width:min(620px,94vw);max-height:88dvh;padding:20px;background:#15171c;color:#e8eaf0;border:1px solid #343943;border-radius:16px;overflow:auto}
+.native-manager h2{margin:0 0 4px;font-size:20px}
+.native-muted{color:#a5adba;font-size:12px;margin:4px 0}
+.native-search{box-sizing:border-box;width:100%;margin:12px 0;padding:10px}
+.native-filters,.native-footer,.native-row,.native-editor{display:flex;align-items:center;gap:8px}
+.native-filters{margin-bottom:10px;flex-wrap:wrap}
+.native-filters span,.native-footer button{margin-left:auto}
+.native-filters button[aria-pressed=true]{background:#30465f;color:#fff}
+.native-list{max-height: min(52dvh,460px);overflow:auto;display:grid;gap:5px;padding-right:4px}
+.native-item{background:#1a1d23;border-radius:9px;padding:8px}
+.native-item.native-enabled{background:#22262f}
+.native-app-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;background:#292d36;color:#83b9f4;border-radius:8px;font-size:20px}
+.native-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.native-name small{display:block;font-weight:400}
+.native-switch{width:38px;height:22px;flex:none;border:0;border-radius:20px;background:#40444d;padding:3px;display:flex;align-items:center;cursor:pointer}
+.native-switch span{width:16px;height:16px;border-radius:50%;background:white}
+.native-switch[aria-checked=true]{background:#4385e5;justify-content:flex-end}
+.native-switch:focus-visible{outline:2px solid #a7ceff;outline-offset:3px}
+.native-editor{margin:8px 0 0 42px}
+.native-editor input{min-width:0;flex:1}
+.native-manager [hidden]{display:none!important}
+.native-footer{border-top:1px solid #343943;margin-top:12px;padding-top:12px}
+
+.native-footer{justify-content:flex-end;flex-wrap:wrap}
+.native-footer button{margin-left:0}
+.native-footer > span{margin-right:auto}
+
+.native-download-card{background:#22262e;border:1px solid #343943;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px}
+.native-download-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#30445c;color:#8bbaf0;font-size:30px;flex:none}
+.native-download,.native-manager .native-primary{background:#79afe6;color:#142438;border:1px solid #79afe6;border-radius:8px;font-weight:600;padding:10px 14px;text-decoration:none;text-align:center}
+.native-download{display:block}
+.native-download:hover,.native-manager .native-primary:hover{background:#a2caf3;color:#142438}
+.native-manager:focus{outline:none}
+.native-manager :focus-visible{outline:2px solid #a7ceff;outline-offset:3px}

@@ -1,47 +1,32 @@
 # Roadmap
 
-CI/CD remains intentionally out of scope until expressly requested.
+CI/CD remains intentionally out of scope.
 
-## v0.1 — New-tab MVP (implementation started)
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Dashboard foundation | Merged |
+| 2 | Opera compatibility | Merged |
+| 3 | Universal launcher | Merged |
+| 4 | Action builder | Merged |
+| 5 | Storage v2 | Merged |
+| 6 | Widget customization | Merged |
+| 7 | Optional Windows agent and external application links | Functional block complete; distribution blocked |
+| 7.1 | Web prompt actions and bookmark explorer | Next |
+| 8 | macOS agent | Planned |
+| 9 | UX/UI, accessibility and performance | Planned |
+| 10 | Public distribution | Planned |
 
-- [x] Manifest V3 override
-- [x] Chrome bookmarks and top sites
-- [x] Pinned shortcuts
-- [x] Quick notes and tasks
-- [x] URL-template action manager and aliases
-- [x] Sync storage and local fallback
-- [ ] Verify manually in Chrome on a real machine
+## Phase 7 closure
 
-## v0.2 — Interaction quality
+Owner confirmed 29 passing local JavaScript tests. Windows agent distribution remains blocked by unresolved antivirus behavior; installer, signing and clean-machine security validation are outstanding. No public binary release is authorized. See NATIVE-WINDOWS.md.
 
-- [ ] Migrate to TypeScript with local tests
-- [ ] Search keyboard palette/navigation
-- [ ] Bookmark folder browsing and user settings import/export
-- [ ] Drag-and-drop widgets
-- [ ] Sync schema versioning, quota and conflict handling
-- [ ] Accessibility and performance checks
+## Phase 7.1
 
-## v0.3 — Launcher
+- Validate user-configured web prompt URL templates, including ChatGPT, without provider-specific dependencies or credentials.
+- Explore native browser bookmark folders with breadcrumbs, search, keyboard navigation and compact grid/list views.
+- Preserve the no-global-scroll desktop layout.
+- Validate locally in Opera before merge.
 
-- [ ] Advanced suggestion and detection rules
-- [ ] Bookmark/tab search and saved sessions
-- [ ] Optional native omnibox keyword
+## Remaining cross-cutting work
 
-## v0.4 — Native Windows agent
-
-- [ ] Threat model and versioned protocol
-- [ ] Rust host and local allowlisted operations
-- [ ] Windows install/uninstall scripts and docs
-- [ ] Safe local approvals, logs and workflow execution
-
-## v0.5 — macOS and public readiness
-
-- [ ] macOS registration, app-launch and package support
-- [ ] Developer build docs and manual release artifacts
-- [ ] Linux feasibility and Firefox compatibility review
-
-## v1.0 — Stable
-
-- [ ] Accessibility, migration and security review
-- [ ] Release artifacts and documentation
-- [ ] CI/CD only if owner changes the current policy
+TypeScript migration, bookmark/tab search and saved sessions, optional omnibox keyword, import/export, storage conflict handling, Linux/Firefox feasibility, security review and manual release artifacts remain backlog items.

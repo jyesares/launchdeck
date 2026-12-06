@@ -2,37 +2,40 @@
 
 **Your browser. Your desktop. Your launchpad.**
 
-LaunchDeck is an open-source, local-first new-tab dashboard and universal action launcher.
+Open-source, local-first new-tab dashboard and universal action launcher.
 
-> **Status:** early browser MVP. The optional native agent and macOS support are planned, not implemented. No CI/CD is configured.
+## Choose your installation
 
-## Features (browser MVP)
+| Component | Required? | Purpose |
+| --- | --- | --- |
+| Browser extension | Yes | Dashboard, widgets, bookmarks, notes, tasks and web actions |
+| Native Agent | No | Optional local application launching on Windows (experimental) |
 
-- Chrome new-tab page replacement (Manifest V3)
-- Native Chrome bookmarks and frequently visited pages
-- Pinned sites
-- Quick notes and tasks
-- Custom URL-template search actions with short aliases (e.g. `ado 12345`)
-- Chrome Sync when available, with local storage fallback
+The extension works independently. You do not need Rust, a native executable, administrator privileges or a local server to use its browser features.
 
-## Install from source
+## Install the browser extension
 
-1. Clone: `git clone https://github.com/jyesares/launchdeck.git`
-2. In Chrome open `chrome://extensions` and enable **Developer mode**.
-3. Choose **Load unpacked** and select `apps/browser-extension`.
-4. Open a new tab.
+Clone: `git clone https://github.com/jyesares/launchdeck.git`.
 
-No executables, package installs or build steps required for the initial version.
-
-## Opera (experimental)
-
-Opera restricts third-party new-tab overrides. Prepare a separate extension folder using Node.js (no npm dependencies):
+For Chrome, open chrome://extensions, enable Developer mode, and load unpacked from apps/browser-extension. For Opera, run:
 
 ```sh
 node scripts/prepare-browser.mjs opera
 ```
 
-Remove or disable the Chrome variant in Opera, open `opera://extensions`, enable developer mode and load `dist/opera`. The background worker attempts to redirect newly created internal start-page tabs. It requires the additional `tabs` permission. If Opera hides the internal URL or blocks redirection, click the LaunchDeck toolbar icon to open the dashboard instead. This workaround is not yet verified in Opera. A separate unpacked extension ID may mean separate storage.
+Open opera://extensions, enable Developer mode and load dist/opera. Disable other LaunchDeck variants to avoid duplicate behavior. Opera uses a tabs permission and a background worker to redirect new tabs; the toolbar icon is a fallback. The workaround has been validated manually during development.
+
+Features include pinned sites, bookmarks, frequently visited pages, notes, tasks, customizable widget layout, URL-template actions, universal launcher and best-effort sync with local backup.
+
+## Optional: LaunchDeck Native Agent
+
+The Windows agent is experimental and requires separate installation and explicit browser permission. It communicates through Native Messaging, not HTTP. The initial allowlist contains Calculator, Notepad and File Explorer only. Custom applications, files and folders are planned, not yet implemented.
+
+See [Windows agent installation, testing and removal](docs/NATIVE-WINDOWS.md).
+
+### URI actions versus native actions
+
+The extension currently supports HTTP(S) actions. Browsers can also hand certain registered URI schemes to installed applications without an agent; support for those schemes in LaunchDeck is planned and must be restricted and validated. The agent is for approved local actions that cannot be expressed as supported browser URLs. It is not required for normal web navigation.
 
 ## Project docs
 
@@ -43,4 +46,4 @@ Remove or disable the Chrome variant in Opera, open `opera://extensions`, enable
 - [Manual tests](docs/TESTING.md)
 - [Contributing](CONTRIBUTING.md)
 
-MIT licensed.
+No CI/CD is configured. MIT licensed.
