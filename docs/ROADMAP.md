@@ -27,6 +27,10 @@ Owner confirmed 29 passing local JavaScript tests. Windows agent distribution re
 - Preserve the no-global-scroll desktop layout.
 - Validate locally in Opera before merge.
 
+## Phase 9 workspace concept
+
+Explore user-defined desktops with named pages, movable widgets, a persistent universal launcher, and compact keyboard-accessible navigation. Keep existing single-dashboard behavior until migration and UX are validated.
+
 ## Remaining cross-cutting work
 
 TypeScript migration, bookmark/tab search and saved sessions, optional omnibox keyword, import/export, storage conflict handling, Linux/Firefox feasibility, security review and manual release artifacts remain backlog items.
