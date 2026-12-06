@@ -27,6 +27,55 @@ Chrome's native bookmark account sync and extension chrome.storage.sync are sepa
 
 Same-account Chrome on Windows and macOS is supported by observed manual validation. Bookmark account sync must be enabled and existing local bookmarks may need to be saved to the account. Cross-browser synchronization is not guaranteed. No LaunchDeck server is required. Reverse-direction validation and concurrent edit conflict handling remain outstanding.
 
+
+### Cross-device synchronization
+
+```mermaid
+flowchart TB
+  subgraph W["Chrome · Windows"]
+    WB["Native bookmarks and folders"]
+    WD["LaunchDeck: notes, tasks, pinned, actions, layout"]
+    WL["Local backup and device-specific approvals"]
+  end
+  subgraph G["Google account synchronization"]
+    B["Browser bookmark data"]
+    D["Extension data · 100 KiB quota"]
+  end
+  subgraph M["Chrome · macOS"]
+    MB["Native bookmarks and folders"]
+    MD["LaunchDeck: notes, tasks, pinned, actions, layout"]
+    ML["Local backup and device-specific approvals"]
+  end
+  WB <-->|Browser sync| B
+  B <-->|Browser sync| MB
+  WD <-->|storage.sync| D
+  D <-->|storage.sync| MD
+  WD -->|Local backup| WL
+  MD -->|Local backup| ML
+  classDef browser fill:#e1f3e7,stroke:#27834c,color:#163b24
+  classDef extension fill:#e1edff,stroke:#3978c6,color:#17365d
+  classDef local fill:#eeeeee,stroke:#888,color:#333
+  class WB,B,MB browser
+  class WD,D,MD extension
+  class WL,ML local
+```
+
+Arrows represent intended synchronization capabilities, not proof of every direction having been tested. Local approvals are not transferred between devices.
+
+### Dashboard data access
+
+```mermaid
+flowchart LR
+  UI["LaunchDeck dashboard and launcher"]
+  UI -->|Read| B["chrome.bookmarks"]
+  UI -->|Read| T["chrome.topSites"]
+  UI <-->|Own data| S["chrome.storage.sync"]
+  UI <-->|Backup and local settings| L["chrome.storage.local"]
+  UI -->|Optional approved actions| N["Native Messaging agent"]
+  B --- Q["Browser-owned · outside extension quota"]
+  S --- E["Extension-owned · quota limited"]
+```
+
 ## Action model
 
 Each search action includes an id, name, alias and an HTTP(S) URL template containing `%s`. `alias query` takes precedence over the selected default engine. Encode the query, validate protocols and require explicit submission. These actions do not alter Chrome's built-in search providers.
