@@ -25,7 +25,7 @@ Native bookmarks and folder hierarchy remain owned by the browser. LaunchDeck re
 
 Chrome's native bookmark account sync and extension chrome.storage.sync are separate logical data domains. The latter is scoped to the extension identity and has a total quota of 102400 bytes, 8192 bytes per item and 512 items. Native bookmarks do not count toward those limits. Widget layout is also synced; protocol apps and native grants are local. Local backup is not cloud sync.
 
-Same-account Chrome on Windows and macOS is supported by observed manual validation. Bookmark account sync must be enabled and existing local bookmarks may need to be saved to the account. Cross-browser synchronization is not guaranteed. No LaunchDeck server is required. Reverse-direction validation and concurrent edit conflict handling remain outstanding.
+Same-account Chrome on Windows and macOS is supported by observed manual validation. Bookmark account sync must be enabled and existing local bookmarks may need to be saved to the account. Cross-browser synchronization is not guaranteed. No LaunchDeck server is required. Reverse-direction note, task and bookmark changes, widget layout sync and matching extension IDs have been manually validated. Concurrent edit conflict handling remains outstanding.
 
 
 ### Cross-device synchronization
