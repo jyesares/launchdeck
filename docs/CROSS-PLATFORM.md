@@ -28,3 +28,7 @@ Import replaces the synced dashboard state; do not use on a populated destinatio
 ## Validation
 
 Check the same extension ID on both devices, bookmarks and folder structure, then create a disposable note and action on Windows and verify on macOS after reopening the dashboard. Repeat in reverse. Avoid simultaneous editing until conflict handling is implemented. No native binary is included.
+
+## Preview validation results
+
+Owner confirmed both ZIP archives generated locally and all seven Opera installation checks passed, including persistence of notes and tasks after closing and reopening the browser. Chrome cross-device validation remains pending.
