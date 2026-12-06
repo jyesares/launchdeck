@@ -4,6 +4,14 @@ Build locally with `node scripts/package-browser.mjs`. Extract the Chrome ZIP in
 
 The Chrome manifest contains a fixed public development key. Opera retains its existing identity. The development identity is not a guarantee of future store identity.
 
+## Configure Chrome synchronization
+
+On both devices, sign in with the same permitted Google account and enable bookmark and extension-data synchronization where available. In chrome://settings/syncSetup review account/sync settings; if existing Windows bookmarks are stored only on the device, use Chrome's option to save them to the account. Verify the tree in chrome://bookmarks/ before diagnosing LaunchDeck. Chrome UI labels may vary by version. Review chrome://policy/ if settings are managed; never bypass corporate restrictions.
+
+Bookmarks and folders are browser-owned and do not consume LaunchDeck's extension sync quota. LaunchDeck separately synchronizes notes, tasks, pinned shortcuts, web actions and layout through chrome.storage.sync. The same extension ID is required, and sync is best effort. Native grants and protocol apps remain local.
+
+Download the [alpha preview](https://github.com/jyesares/launchdeck/releases/tag/v0.1.0-alpha.1) for manual installation. Maintainers can publish preview builds with node scripts/release.mjs --version 0.1.0-alpha.1 using authenticated GitHub CLI, without CI/CD.
+
 ## Existing installations
 
 Do not uninstall an existing extension before exporting its data. From its dashboard DevTools console, export a JSON backup:
@@ -31,4 +39,4 @@ Check the same extension ID on both devices, bookmarks and folder structure, the
 
 ## Preview validation results
 
-Owner confirmed both ZIP archives generated locally and all seven Opera installation checks passed, including persistence of notes and tasks after closing and reopening the browser. Chrome cross-device validation remains pending.
+Owner confirmed both ZIP archives generated locally and all seven Opera installation checks passed, including persistence of notes and tasks after closing and reopening the browser. Owner confirmed release v0.1.0-alpha.1 published with 37 passing tests and both browser ZIPs. All nine corporate Windows Chrome checks passed. On corporate macOS Chrome, notes, tasks, pinned shortcuts and web actions from Windows were observed working. Native bookmarks synchronized after enabling Chrome account sync on both devices and saving existing Windows bookmarks to the account. Reverse-direction edits, explicit ID comparison, layout sync and macOS native agent remain unverified.
