@@ -1,3 +1,8 @@
+export function parseAliases(value,max=24){
+ if(typeof value!=='string')return [];
+ const aliases=value.split(',').map(a=>a.trim().toLowerCase());
+ return aliases.length<=10&&aliases.every(a=>/^[a-z0-9_-]+$/.test(a)&&a.length<=max)&&new Set(aliases).size===aliases.length?aliases:[];
+}
 // Pure launcher resolver. No browser APIs or side effects.
 export function httpUrl(value) {
   try { const u=new URL(value); return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null; } catch { return null; }
@@ -42,7 +47,7 @@ export function approvedLaunch(app,url){
 export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},native=[],protocolApps=[]}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
-  const explicit=split&&actions.find(a=>a.alias.toLowerCase()===split[1].toLowerCase());
+  const explicit=split&&actions.find(a=>parseAliases(a.alias).includes(split[1].toLowerCase()));
   const results=[];
   function search(a,query,score) {
     if(!a||!query)return;
@@ -65,7 +70,9 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     }
   }
   for(const a of actions){
-    if(a.alias.toLowerCase().startsWith(lower.replace(/^@/,'')) && lower.replace(/^@/,'').length>0)results.push({kind:'alias',id:a.id,title:a.name,detail:'Type a query after '+a.alias,fill:a.alias+' ',score:800});
+    const prefix=lower.replace(/^@/,'');
+    const aliases=parseAliases(a.alias);const match=aliases.find(x=>x===prefix)||aliases.find(x=>x.startsWith(prefix));
+    if(prefix&&match)results.push({kind:'alias',id:a.id,title:a.name,detail:'Type a query after '+match,fill:match+' ',score:800});
     if(a.pattern==='number'&&/^\d+$/.test(q))search(a,q,300);
     if(a.pattern==='ticket'&&/^[a-z]+-\d+$/i.test(q))search(a,q,300);
   }
