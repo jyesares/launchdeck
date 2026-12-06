@@ -11,7 +11,7 @@ CI/CD remains intentionally out of scope.
 | 5 | Storage v2 | Merged |
 | 6 | Widget customization | Merged |
 | 7 | Optional Windows agent and external application links | Functional block complete; distribution blocked |
-| 7.1 | Web prompt actions and bookmark explorer | Next |
+| 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Validated |
 | 8 | macOS agent | Planned |
 | 9 | UX/UI, accessibility and performance | Planned |
 | 10 | Public distribution | Planned |
@@ -27,6 +27,12 @@ Owner confirmed 29 passing local JavaScript tests. Windows agent distribution re
 - Introduce two fixed desktops: Home (links and bookmarks) and Workspace (notes and tasks), with the universal launcher shared across both.
 - Preserve the no-global-scroll desktop layout.
 - Validate locally in Opera before merge.
+
+Owner confirmed all 37 JavaScript tests and manual Opera validation. ChatGPT prompt prefill is accepted without automatic submission. Web actions support opt-in generic suggestions and comma-separated aliases. Native and protocol aliases remain single-valued. Specialized bookmark keyboard navigation remains UX backlog.
+
+## Phase 8 validation
+
+Owner has corporate Windows and macOS machines available. Validate Chrome bookmark and extension sync, stable extension identity, and native messaging subject to organizational policies; do not bypass restrictions.
 
 ## Phase 9 workspace concept
 
