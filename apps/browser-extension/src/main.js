@@ -2,7 +2,7 @@ import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import {catalogApps,normalizeApps} from './protocol-apps.mjs';
-import { resolve, externalUrl, expandExternal, templateExample, customStaticUrl, approvedAppUrl, approvedLaunch } from './launcher.mjs';
+import { parseAliases, resolve, externalUrl, expandExternal, templateExample, customStaticUrl, approvedAppUrl, approvedLaunch } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -10,6 +10,7 @@ const result = await loadState();
 let state = result.state;
 let storageMode = result.mode;
 let bookmarkSites = [];
+let bookmarkTree = [];
 let topSites = [];
 let noteTimer;
 let activeNoteId = state.notes[0]?.id;
@@ -180,8 +181,9 @@ function updateHint(){
   root.hidden=false;input.setAttribute('aria-expanded','true');updateSelection();
 }
 function validateAction(data, existingId) {
-  if (!data.name.trim() || !/^[a-z0-9_-]{1,24}$/i.test(data.alias)) return 'Provide a name and a valid short alias.';
-  if (state.actions.some(a => a.alias.toLowerCase() === data.alias.toLowerCase() && a.id !== existingId)) return 'Alias already in use.';
+  const aliases=parseAliases(data.alias);
+  if (!data.name.trim() || !aliases.length) return 'Provide a name and 1–10 unique aliases separated by commas (24 characters each).';
+  if (state.actions.some(a => a.id !== existingId && parseAliases(a.alias).some(x=>aliases.includes(x))) || protocolApps.some(a=>aliases.includes(a.alias.toLowerCase())) || native.some(a=>a.alias&&aliases.includes(a.alias.toLowerCase()))) return 'Alias already in use.';
   if (!data.template.includes('%s') || !safeUrl(data.template.replaceAll('%s', 'example'))) return 'Use an HTTP(S) URL containing %s.';
   return null;
 }
@@ -216,13 +218,13 @@ function showModal(title, inputFields, save) {
 function editAction(existing = null, defaults = {}) {
   showModal(existing ? 'Edit '+existing.name : 'Add search action', [
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
-    {key:'alias',label:'Alias',value:existing?.alias ?? defaults.alias,placeholder:'ado'},
+    {key:'alias',label:'Aliases (comma separated)',value:existing?.alias ?? defaults.alias,placeholder:'youtube, yt'},
     {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
-    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Any text · e.g. emp Juan García'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
+    {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Explicit alias · e.g. emp Juan García'],['always','Always suggest','Suggest for any search text'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
-    if(!['','number','ticket'].includes(data.pattern.trim()))return 'Use number, ticket or leave empty.';
-    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:data.alias.trim(),template:data.template.trim(),pattern:data.pattern.trim()};
+    if(!['','always','number','ticket'].includes(data.pattern.trim()))return 'Choose a valid suggestion pattern.';
+    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:parseAliases(data.alias).join(', '),template:data.template.trim(),pattern:data.pattern.trim()};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist();
   });
@@ -342,11 +344,37 @@ clock();setInterval(clock,30000);
 mountWidgets({getLayout:()=>state.layout,saveLayout:layout=>{state.layout=layout;return persist();}});
 renderPinned();renderTasks();renderActions();updateHint();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
-async function refreshBookmarks(){try{bookmarkSites=flatten(await chrome.bookmarks.getTree());}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
+async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
 await refreshBookmarks();
 chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
+chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
+chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
+const explore=el('button','subtle','Explore folders');explore.type='button';$('#bookmark-count').before(explore);
+explore.onclick=()=>{
+ const dialog=el('dialog','native-manager'),search=el('input','native-search'),crumb=el('div','builder-options'),list=el('div','bookmark-list'),controls=el('div','builder-options');
+ search.placeholder='Search all bookmarks…';search.setAttribute('aria-label','Search all bookmarks');
+ let path=[],grid=false;
+ const button=(title,fn)=>{const b=el('button','subtle',title);b.type='button';b.onclick=fn;return b;};
+ const roots=()=>bookmarkTree.flatMap(n=>n.children||[]);
+ function render(){
+  crumb.replaceChildren(button('Bookmarks',()=>{path=[];search.value='';render();}));
+  path.forEach((folder,i)=>crumb.append(button(folder.title||'Folder',()=>{path=path.slice(0,i+1);search.value='';render();})));
+  const q=search.value.trim().toLowerCase();
+  const nodes=q?bookmarkSites.filter(n=>(n.title+' '+n.url).toLowerCase().includes(q)):path.at(-1)?.children||roots();
+  list.replaceChildren();list.style.cssText=grid?'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;overflow:auto;min-height:0':'overflow:auto;min-height:0';
+  for(const n of nodes){
+   if(!n.url){list.append(button('📁 '+(n.title||'Folder'),()=>{path.push(n);search.value='';render();}));continue;}
+   if(!safeUrl(n.url))continue;
+   const a=el('a','bookmark',n.title||displayHost(n.url));a.href=n.url;a.rel='noopener noreferrer';a.title=n.url;
+   const row=el('div','bookmark-row');row.append(a,pinButton(n));list.append(row);
+  }
+  if(!list.children.length)list.append(el('p','empty','No bookmarks found.'));
+ }
+ controls.append(button('List / Grid',()=>{grid=!grid;render();}),button('Close',()=>dialog.close()));
+ search.oninput=render;dialog.append(el('h2','','Bookmark explorer'),search,crumb,list,controls);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);render();dialog.showModal();
+};
 
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 let nativeConnected=false;
@@ -443,7 +471,7 @@ async function manageApps(){
   for(const input of [name,alias,uri,parameter])input.addEventListener('input',refresh);
   const buttons=el('div','native-footer'),cancel=el('button','subtle','Cancel'),test=el('button','subtle','Test'),submit=el('button','native-primary','Save');
   cancel.type=test.type='button';submit.type='submit';cancel.onclick=()=>editor.close();test.onclick=()=>{const url=approval.checked?(expandExternal(uri.value.trim(),parameter.value)||customStaticUrl(uri.value.trim())):null;if(!url){error.textContent='Invalid URI or parameter';return;}if(window.confirm('Open this exact external URI?\n'+url))window.location.assign(url);};
-  form.onsubmit=async event=>{event.preventDefault();const a={id:existing?.id||'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:existing?.enabled||false};if(approval.checked&&(templateExample(a.url)||customStaticUrl(a.url))){a.approvedUri=a.url;}else{error.textContent='Authorize the application URI first.';return;}if((!existing&&protocolApps.length>=100)||!normalizeApps([a]).length){error.textContent='Enter a name, valid alias and supported URI.';return;}if(protocolApps.some(x=>x.id!==a.id&&x.alias===a.alias)||state.actions.some(x=>x.alias.toLowerCase()===a.alias)){error.textContent='Alias already in use.';return;}submit.disabled=true;const ok=await save(existing?protocolApps.map(x=>x.id===a.id?a:x):[...protocolApps,a]);submit.disabled=false;if(ok)editor.close();else error.textContent='Could not save application.';};
+  form.onsubmit=async event=>{event.preventDefault();const a={id:existing?.id||'custom-'+id(),title:name.value.trim(),alias:alias.value.trim().toLowerCase(),url:uri.value.trim(),enabled:existing?.enabled||false};if(approval.checked&&(templateExample(a.url)||customStaticUrl(a.url))){a.approvedUri=a.url;}else{error.textContent='Authorize the application URI first.';return;}if((!existing&&protocolApps.length>=100)||!normalizeApps([a]).length){error.textContent='Enter a name, valid alias and supported URI.';return;}if(protocolApps.some(x=>x.id!==a.id&&x.alias===a.alias)||state.actions.some(x=>parseAliases(x.alias).includes(a.alias))){error.textContent='Alias already in use.';return;}submit.disabled=true;const ok=await save(existing?protocolApps.map(x=>x.id===a.id?a:x):[...protocolApps,a]);submit.disabled=false;if(ok)editor.close();else error.textContent='Could not save application.';};
   buttons.append(cancel,test,submit);form.append(field('Application name',name),field('Launcher alias',alias,'Type this alias in the launcher.'),field('URI or template',uri,'Use %s for a parameter, or enter a fixed URI.'),paramField,preview,approvalLabel,error,buttons);editor.append(el('h2','',existing?'Edit application':'Add application'),form);editor.addEventListener('close',()=>editor.remove());document.body.append(editor);refresh();editor.showModal();
  }
  add.onclick=()=>openEditor(null);
