@@ -24,12 +24,13 @@ Owner confirmed 29 passing local JavaScript tests. Windows agent distribution re
 
 - Validate user-configured web prompt URL templates, including ChatGPT, without provider-specific dependencies or credentials.
 - Explore native browser bookmark folders with breadcrumbs, search, keyboard navigation and compact grid/list views.
+- Introduce two fixed desktops: Home (links and bookmarks) and Workspace (notes and tasks), with the universal launcher shared across both.
 - Preserve the no-global-scroll desktop layout.
 - Validate locally in Opera before merge.
 
 ## Phase 9 workspace concept
 
-Explore user-defined desktops with named pages, movable widgets, a persistent universal launcher, and compact keyboard-accessible navigation. Keep existing single-dashboard behavior until migration and UX are validated.
+Explore user-defined desktops with named pages, movable widgets, a persistent universal launcher, and compact keyboard-accessible navigation. Extend the initial two fixed desktops into configurable pages only after migration and UX are validated.
 
 ## Remaining cross-cutting work
 
