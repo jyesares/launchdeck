@@ -4,6 +4,6 @@ The browser extension requires only `bookmarks`, `topSites` and `storage` permis
 
 Do not store passwords, tokens or confidential information in Chrome Sync, which is not an encrypted secrets vault. Sync availability depends on Chrome account policy and quotas.
 
-**Future native host (not implemented):** Register only trusted extension IDs; use Native Messaging, not a local open HTTP port; restrict execution to explicit locally approved actions, validate executable paths and parameters, avoid arbitrary shell injection, never sync local execution grants, and document executable verification and OS permission behavior.
+External URI actions require explicit local approval and route validation. Native Messaging and arbitrary shell execution are outside the active product. Opera additionally requires tabs permission for its new-tab workaround.
 
 Please report security issues privately to the maintainer rather than posting exploit details publicly.

@@ -14,8 +14,5 @@
   },
   "action": {
     "default_title": "Open LaunchDeck"
-  },
-  "optional_permissions": [
-    "nativeMessaging"
-  ]
+  }
 }

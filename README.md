@@ -9,13 +9,14 @@ Open-source, local-first new-tab dashboard and universal action launcher.
 | Component | Required? | Purpose |
 | --- | --- | --- |
 | Browser extension | Yes | Dashboard, widgets, bookmarks, notes, tasks and web actions |
-| Native Agent | No | Optional local application launching on Windows (experimental) |
 
 The extension works independently. You do not need Rust, a native executable, administrator privileges or a local server to use its browser features.
 
 ## Install the browser extension
 
-Clone: `git clone https://github.com/jyesares/launchdeck.git`.
+Download the [browser preview release](https://github.com/jyesares/launchdeck/releases), extract the appropriate ZIP into a permanent folder and load it unpacked in developer mode. No development tools are required on the destination machine. See [cross-platform setup](docs/CROSS-PLATFORM.md).
+
+For development, clone: `git clone https://github.com/jyesares/launchdeck.git`.
 
 For Chrome, open chrome://extensions, enable Developer mode, and load unpacked from apps/browser-extension. For Opera, run:
 
@@ -27,15 +28,13 @@ Open opera://extensions, enable Developer mode and load dist/opera. Disable othe
 
 Features include pinned sites, bookmarks, frequently visited pages, notes, tasks, customizable widget layout, URL-template actions, universal launcher and best-effort sync with local backup.
 
-## Optional: LaunchDeck Native Agent
+## Data and synchronization
 
-The Windows agent is experimental and requires separate installation and explicit browser permission. It communicates through Native Messaging, not HTTP. The initial allowlist contains Calculator, Notepad and File Explorer only. Custom applications, files and folders are planned, not yet implemented.
+LaunchDeck reads native browser bookmarks and folders without duplicating them. Chrome manages their account synchronization independently of the extension's 100 KiB sync quota. LaunchDeck uses extension storage for pinned shortcuts, notes, tasks, web actions and widget layout, with local backup on sync failure. Protocol app approvals remain local. Chrome-to-Chrome synchronization has been observed on Windows and macOS; cross-browser sync is not guaranteed. See [architecture](docs/ARCHITECTURE.md) and [setup](docs/CROSS-PLATFORM.md).
 
-See [Windows agent installation, testing and removal](docs/NATIVE-WINDOWS.md).
+## Application URI actions
 
-### URI actions versus native actions
-
-The extension currently supports HTTP(S) actions. Browsers can also hand certain registered URI schemes to installed applications without an agent; support for those schemes in LaunchDeck is planned and must be restricted and validated. The agent is for approved local actions that cannot be expressed as supported browser URLs. It is not required for normal web navigation.
+Approved application links remain supported without a native agent. The native-agent experiment is archived in [archive/native-agent-experiment](https://github.com/jyesares/launchdeck/tree/archive/native-agent-experiment) and is not part of the active product.
 
 ## Project docs
 

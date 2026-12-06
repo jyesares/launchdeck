@@ -8,8 +8,7 @@
 - Chrome bookmarks remain the browser's own data.
 - Keyboard-friendly, visually simple and compact.
 - Privacy by design; no analytics or remote scripts.
-- Optional desktop agent, with a firm security boundary.
-- Windows first for native features, macOS next.
+- Browser-only product; approved external URI actions without an agent.
 - **No CI/CD** until expressly requested.
 
 ## Browser MVP acceptance criteria
@@ -24,7 +23,7 @@
 
 ## Future
 
-Sortable widgets, keyboard palette, URL-action detection rules, tab sessions, read-later, import/export settings, versioned synchronization, Windows Rust Native Messaging agent, macOS agent and Linux evaluation.
+Sortable widgets, keyboard palette, URL-action detection rules, tab sessions, read-later, import/export settings, versioned synchronization, dynamic named desktops and extensible widget registry.
 
 ## Non-goals for MVP
 

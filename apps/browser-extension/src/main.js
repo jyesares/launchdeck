@@ -1,4 +1,3 @@
-import {nativeRequest,nativeActions} from './native-agent.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
 import {catalogApps,normalizeApps} from './protocol-apps.mjs';
@@ -127,7 +126,6 @@ function renderTasks() {
   }
 }
 let suggestions=[], selectedSuggestion=0;
-let native=[];
 const appStorage=await chrome.storage.local.get(['protocolApps','removedProtocolApps']);
 let removedProtocolApps=Array.isArray(appStorage.removedProtocolApps)?appStorage.removedProtocolApps:[];
 let protocolApps=catalogApps(appStorage.protocolApps,removedProtocolApps);
@@ -144,7 +142,7 @@ function updateSelection(){
 function launch(item,newTab=false){
   if(!item)return;
   if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
-  if(item.kind==='native'){closeSuggestions();nativeRequest('launch',item.id).then(()=>{$('#search-hint').textContent='Opened '+item.title;}).catch(e=>{$('#search-hint').textContent='Native agent: '+e.message;});return;}
+
   if(item.kind==='external'){
     const url=protocolApps.some(a=>a.id===item.id&&approvedLaunch(a,item.url))?item.url:null;if(!url)return;
     if(!window.confirm('Open an external application?\n'+url))return;
@@ -168,7 +166,7 @@ function renderActions() {
 }
 function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
-  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage,native,protocolApps});
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage,protocolApps});
   selectedSuggestion=0;root.replaceChildren();
   $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
@@ -183,7 +181,7 @@ function updateHint(){
 function validateAction(data, existingId) {
   const aliases=parseAliases(data.alias);
   if (!data.name.trim() || !aliases.length) return 'Provide a name and 1–10 unique aliases separated by commas (24 characters each).';
-  if (state.actions.some(a => a.id !== existingId && parseAliases(a.alias).some(x=>aliases.includes(x))) || protocolApps.some(a=>aliases.includes(a.alias.toLowerCase())) || native.some(a=>a.alias&&aliases.includes(a.alias.toLowerCase()))) return 'Alias already in use.';
+  if (state.actions.some(a => a.id !== existingId && parseAliases(a.alias).some(x=>aliases.includes(x))) || protocolApps.some(a=>aliases.includes(a.alias.toLowerCase()))) return 'Alias already in use.';
   if (!data.template.includes('%s') || !safeUrl(data.template.replaceAll('%s', 'example'))) return 'Use an HTTP(S) URL containing %s.';
   return null;
 }
@@ -377,57 +375,6 @@ explore.onclick=()=>{
 };
 
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
-let nativeConnected=false;
-async function refreshNative(){try{
- nativeConnected=await chrome.permissions.contains({permissions:['nativeMessaging']});
- native=await nativeActions();nativeButton.textContent=nativeConnected?'Apps ('+(native.length+protocolApps.filter(a=>a.enabled).length)+')':'Apps';updateHint();
-}catch(e){nativeConnected=false;native=[];nativeButton.textContent='Apps';updateHint();}}
-async function manageNative(){
- const response=await nativeRequest('catalog');
- const dialog=document.createElement('dialog');dialog.className='native-manager';
- const heading=el('h2','','Applications'), subtitle=el('p','native-muted','Choose what appears in your launcher.');
- const search=el('input','native-search'), list=el('div','native-list'), status=el('p','native-muted',''), close=el('button','subtle','Close');
- const filters=el('div','native-filters'), all=el('button','subtle','All'), enabled=el('button','subtle','Enabled'), auxiliary=el('button','subtle','Show auxiliary'), count=el('span','native-muted','');
- let candidates=response.candidates, onlyEnabled=false, showAux=false, busy=false;
- search.placeholder='Search installed applications…';search.setAttribute('aria-label','Search applications');
- function render(){
- count.textContent=candidates.filter(a=>a.enabled).length+' enabled';
- all.setAttribute('aria-pressed',String(!onlyEnabled));enabled.setAttribute('aria-pressed',String(onlyEnabled));auxiliary.setAttribute('aria-pressed',String(showAux));
- list.replaceChildren();
- for(const a of candidates.filter(a=>(showAux||!a.auxiliary||a.enabled)&&(!onlyEnabled||a.enabled)&&(a.title+' '+(a.alias||'')).toLowerCase().includes(search.value.toLowerCase()))){
- const item=el('div','native-item'+(a.enabled?' native-enabled':'')), row=el('div','native-row'), icon=el('span','native-app-icon','▣'), label=el('div','native-name',a.title);
- icon.setAttribute('aria-hidden','true');label.title=a.path||a.title;
- if(a.enabled&&a.alias)label.append(el('small','native-muted','Alias: '+a.alias));
- const toggle=el('button','native-switch');toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
- const settings=el('button','subtle native-settings','⚙');settings.setAttribute('aria-label','Configure '+a.title);settings.hidden=!a.enabled;
- const editor=el('div','native-editor');editor.hidden=true;
- const alias=el('input','');alias.value=a.alias||'';alias.placeholder='Optional custom alias';alias.maxLength=32;alias.setAttribute('aria-label','Alias for '+a.title);
- const save=el('button','subtle','Done');editor.append(alias,save);
- async function change(on,value){if(busy)return;busy=true;toggle.disabled=true;save.disabled=true;try{
- if(on&&!a.enabled&&!window.confirm('Allow LaunchDeck to open '+a.title+'? '+(a.path||'')))return;
- await nativeRequest(on?'enable':'disable',a.id,on?value:undefined);
- candidates=(await nativeRequest('catalog')).candidates;await refreshNative();render();status.textContent='Saved on this device';
- }catch(e){status.textContent=e.message;}finally{busy=false;toggle.disabled=false;save.disabled=false;}}
- toggle.addEventListener('click',()=>change(!a.enabled,a.alias||''));settings.addEventListener('click',()=>{editor.hidden=!editor.hidden;if(!editor.hidden)alias.focus();});save.addEventListener('click',()=>change(true,alias.value.trim()));
- row.append(icon,label,settings,toggle);item.append(row,editor);list.append(item);
- }
- if(!list.children.length)list.append(el('p','native-muted','No applications found. Add your own application link.'));
- }
- all.addEventListener('click',()=>{onlyEnabled=false;render();});enabled.addEventListener('click',()=>{onlyEnabled=true;render();});auxiliary.addEventListener('click',()=>{showAux=!showAux;render();});
- filters.append(all,enabled,auxiliary,count);search.addEventListener('input',render);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
- const footer=el('div','native-footer'), disconnect=el('button','subtle','Disconnect');disconnect.addEventListener('click',async()=>{try{await chrome.permissions.remove({permissions:['nativeMessaging']});await refreshNative();if(!nativeConnected)dialog.close();else status.textContent='Could not disconnect';}catch(e){status.textContent=e.message;}});footer.append(el('span','native-muted','Permissions are stored on this device.'),disconnect,close);
- dialog.append(heading,subtitle,search,filters,list,status,footer);document.body.append(dialog);render();dialog.showModal();
-}
-async function nativeSetup(){
- const dialog=document.createElement('dialog');dialog.className='native-manager';
- const title=el('h2','','Apps'), description=el('p','','Launch your Windows applications directly from LaunchDeck.');
- const status=el('p','native-muted',''), connect=el('button','subtle','Connect'), close=el('button','subtle','Not now'), disconnect=el('button','subtle','Remove permission');
- const docs=el('a','native-download','View Windows agent releases');docs.href='https://github.com/jyesares/launchdeck/releases';docs.target='_blank';docs.rel='noopener noreferrer';
- disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});
- connect.addEventListener('click',async()=>{try{if(!await chrome.permissions.request({permissions:['nativeMessaging']})){status.textContent='Permission not granted. You can continue without native apps.';return;}await refreshNative();if(nativeConnected){dialog.close();await manageNative();}else{disconnect.hidden=false;status.textContent='Agent unavailable. Install the optional agent and try again.';}}catch(e){status.textContent=e.message;}});
- disconnect.addEventListener('click',async()=>{try{await chrome.permissions.remove({permissions:['nativeMessaging']});await refreshNative();disconnect.hidden=!await chrome.permissions.contains({permissions:['nativeMessaging']});status.textContent=disconnect.hidden?'Permission removed.':'Permission remains active.';}catch(e){status.textContent=e.message;}});
- const footer=el('div','native-footer');footer.append(disconnect,connect,close);close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());const downloadCard=el('div','native-download-card'), intro=el('div','native-row'), icon=el('span','native-download-icon','↓'), details=el('div','native-name','LaunchDeck Native Agent');details.append(el('small','native-muted','Windows · Optional component'),el('small','native-muted','Per-user installation planned'));intro.append(icon,details);downloadCard.append(intro,docs,el('p','native-muted','Installer not yet published.'));connect.classList.add('native-primary');footer.replaceChildren(disconnect,close,connect);dialog.append(title,description,downloadCard,el('p','native-muted','Already installed? Connect to enable native applications. LaunchDeck works without this integration.'),status,footer);document.body.append(dialog);dialog.showModal();
-}
 async function manageApps(){
  const dialog=document.createElement('dialog');dialog.className='native-manager';
  const search=el('input','native-search'),list=el('div','native-list'),status=el('p','native-muted'),footer=el('div','native-footer');
@@ -438,7 +385,7 @@ async function manageApps(){
   list.replaceChildren();all.setAttribute('aria-pressed',String(!only));enabled.setAttribute('aria-pressed',String(only));
   for(const a of protocolApps.filter(a=>(!only||a.enabled)&&(a.title+' '+a.alias).toLowerCase().includes(search.value.toLowerCase()))){
    const item=el('div','native-item'+(a.enabled?' native-enabled':'')),row=el('div','native-row'),label=el('div','native-name',a.title),toggle=el('button','native-switch'),settings=el('button','subtle native-settings','⚙'),test=el('button','subtle','Test');
-   label.append(el('small','native-muted','Without agent · '+a.alias));toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
+   label.append(el('small','native-muted','URI · '+a.alias));toggle.type='button';toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(a.enabled));toggle.setAttribute('aria-label','Enable '+a.title);toggle.append(el('span',''));
    toggle.onclick=()=>{if(!approvedAppUrl(a)){openEditor(a);return;}save(protocolApps.map(x=>x.id===a.id?{...x,enabled:!x.enabled}:x));};settings.setAttribute('aria-label','Configure '+a.title);test.onclick=()=>{if(!approvedAppUrl(a)){openEditor(a);return;}const query=a.url.includes('%s')?window.prompt('Enter a test parameter',a.url.startsWith('steam:')?'730':'reggae'):'';if(query===null)return;const url=expandExternal(a.url,query)||(a.approvedUri===a.url?customStaticUrl(a.url):null);if(!url){status.textContent='Invalid parameter';return;}if(window.confirm('Open approved external URI?\n'+url))window.location.assign(url);};
    settings.textContent='Edit';settings.onclick=()=>openEditor(a);
    const remove=el('button','subtle','Delete');remove.setAttribute('aria-label','Delete '+a.title);remove.onclick=()=>{if(window.confirm('Delete '+a.title+' from LaunchDeck?'))save(protocolApps.filter(x=>x.id!==a.id),removedProtocolApps);};
@@ -476,10 +423,8 @@ async function manageApps(){
  }
  add.onclick=()=>openEditor(null);
  all.onclick=()=>{only=false;render();};enabled.onclick=()=>{only=true;render();};filters.append(all,enabled);search.oninput=render;
- const agent=el('button','subtle',nativeConnected?'Installed apps (agent)':'Optional native agent'),close=el('button','subtle','Close');agent.onclick=async()=>{dialog.close();try{await refreshNative();if(nativeConnected)await manageNative();else await nativeSetup();}catch{await nativeSetup();}};close.onclick=()=>dialog.close();footer.append(agent,close);
+ const close=el('button','subtle','Close');close.onclick=()=>dialog.close();footer.append(close);
  dialog.append(el('h2','','Apps'),el('p','native-muted','Configure application links. Installation is not automatically detected.'),search,filters,list,add,status,footer);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);render();dialog.showModal();
 }
 nativeButton.addEventListener('click',manageApps);
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.protocolApps||changes.removedProtocolApps)){if(changes.removedProtocolApps)removedProtocolApps=changes.removedProtocolApps.newValue||[];protocolApps=catalogApps(changes.protocolApps?changes.protocolApps.newValue:protocolApps,removedProtocolApps);updateHint();}});
-chrome.permissions.onRemoved.addListener(refreshNative);
-refreshNative();
