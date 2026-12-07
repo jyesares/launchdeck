@@ -1,3 +1,5 @@
+import {mountTasks} from './widgets/tasks/controller.mjs';
+import {mountNotes} from './widgets/notes/controller.mjs';
 import {mountRegisteredWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
@@ -14,8 +16,6 @@ let storageMode = result.mode;
 let bookmarkSites = [];
 let bookmarkTree = [];
 let topSites = [];
-let noteTimer;
-let activeNoteId = state.notes[0]?.id;
 let saveQueue = Promise.resolve();
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
@@ -111,21 +111,6 @@ function renderBookmarks(filter = '') {
     labels.append(el('span', '', site.title || displayHost(site.url)), el('small', '', displayHost(site.url)));
     link.append(img, labels);
     const row = el('div', 'bookmark-row'); row.append(link, pinButton(site)); root.append(row);
-  }
-}
-function renderTasks() {
-  const root = $('#tasks'); root.replaceChildren();
-  $('#task-count').textContent = state.tasks.filter(x => !x.done).length + ' remaining';
-  if (!state.tasks.length) root.append(el('p', 'empty', 'No tasks. Enjoy your clear list!'));
-  for (const task of state.tasks) {
-    const row = el('div', 'task' + (task.done ? ' completed' : ''));
-    const checkbox = el('button','task-check',task.done ? '✓' : '');
-    checkbox.type = 'button'; checkbox.setAttribute('role','checkbox'); checkbox.setAttribute('aria-checked',String(Boolean(task.done))); checkbox.setAttribute('aria-label','Complete '+task.title);
-    checkbox.addEventListener('click', () => { task.done = !task.done; checkbox.textContent = task.done ? '✓' : ''; checkbox.setAttribute('aria-checked',String(task.done)); row.classList.toggle('completed',task.done); $('#task-count').textContent = state.tasks.filter(x => !x.done).length + ' remaining'; persist(); });
-    const label = el('span', 'task-title', task.title);
-    const remove = el('button', 'task-remove', '×'); remove.type = 'button'; remove.setAttribute('aria-label','Delete '+task.title);
-    remove.addEventListener('click', () => { state.tasks = state.tasks.filter(t => t.id !== task.id); renderTasks(); persist(); });
-    row.append(checkbox,label,remove); root.append(row);
   }
 }
 let suggestions=[], selectedSuggestion=0;
@@ -303,47 +288,13 @@ $('#search-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();launch(suggestions[selectedSuggestion],true);}
 });
 $('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});
-$('#task-form').addEventListener('submit',event=>{
-  event.preventDefault();const input=$('#task-input');const title=input.value.trim();if(!title)return;
-  state.tasks.unshift({id:id(),title,done:false});input.value='';renderTasks();persist();
-});
-function activeNote() { return state.notes.find(n=>n.id===activeNoteId); }
-function renderNoteTabs() {
-  const root = $('#note-tabs'); root.replaceChildren();
-  for (const note of state.notes) {
-    const button = el('button','note-tab'+(note.id===activeNoteId?' active':''),note.title || 'Untitled');
-    button.type='button'; button.setAttribute('aria-pressed',String(note.id===activeNoteId));
-    button.addEventListener('click',()=>{activeNoteId=note.id;renderNotes();});
-    root.append(button);
-  }
-}
-function renderNotes() {
-  const note=activeNote(); renderNoteTabs();
-  $('#note-title').value=note?.title || '';
-  $('#note').value=note?.body || '';
-  for(const selector of ['#note-title','#note','#delete-note']) $(selector).disabled=!note;
-  $('#note').placeholder=note?'Capture a thought…':'Create a note to get started.';
-}
-function scheduleNoteSave() {
-  $('#note-status').textContent='Saving…'; clearTimeout(noteTimer);
-  noteTimer=setTimeout(async()=>{await persist();$('#note-status').textContent=storageMode==='memory'?'Not saved':'Saved';},350);
-}
-$('#new-note').addEventListener('click',()=>{
-  const note={id:id(),title:'Untitled',body:''};state.notes.push(note);activeNoteId=note.id;renderNotes();persist();$('#note-title').focus();$('#note-title').select();
-});
-$('#delete-note').addEventListener('click',()=>{
-  const note=activeNote();if(!note)return;
-  if((note.body.trim() || note.title!=='Untitled') && !window.confirm('Delete this note?'))return;
-  const index=state.notes.indexOf(note);state.notes.splice(index,1);activeNoteId=state.notes[Math.min(index,state.notes.length-1)]?.id;renderNotes();persist();
-});
-$('#note-title').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.title=$('#note-title').value;renderNoteTabs();scheduleNoteSave();});
-$('#note').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.body=$('#note').value;scheduleNoteSave();});
-renderNotes();
+mountTasks({root: $('[data-widget="tasks"]'),state,el,id,persist});
+mountNotes({root: $('[data-widget="notes"]'),state,el,id,persist,getStorageMode:()=>storageMode});
 $('#bookmark-filter').addEventListener('input',event=>renderBookmarks(event.target.value));
 function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
 clock();setInterval(clock,30000);
 mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});
-renderPinned();renderTasks();renderActions();updateHint();
+renderPinned();renderActions();updateHint();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
 async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
 await refreshBookmarks();
