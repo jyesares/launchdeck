@@ -242,3 +242,29 @@ footer { margin-top: 0; }
 #widget-editor .widget-editor-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));}
 #widget-editor .widget-editor-row label{flex:0 1 auto;}
 @media(min-width:900px){#widget-editor{max-height:38vh;overflow:auto;}}
+
+/* UX: compact header and launcher, without changing widget layout. */
+.shell{padding:14px 24px 8px;gap:12px}
+.topbar{min-height:36px;gap:16px}
+.topbar h1{font-size:1.3rem;letter-spacing:-.045em;margin:0;white-space:nowrap}
+.topbar .version{font-size:.68rem;font-weight:500;color:#91a1b5}
+.topright{gap:8px;min-width:0}
+.topright .status{font-size:.72rem;padding:5px 9px;white-space:nowrap}
+.topright .clock{font-size:.95rem;min-width:48px}
+.hero{padding:12px 14px;background:#192332;border-color:#304057;box-shadow:none}
+.launcher-field{position:relative}
+.search-form{padding:5px;gap:8px;border-radius:10px}
+.search-icon{display:grid;place-items:center;padding:0 6px 0 9px}
+.search-icon svg{width:21px;height:21px}
+.search-form input{font-size:1.05rem;padding:9px 3px;box-shadow:none}
+.search-form:focus-within{box-shadow:0 0 0 2px #83b9f426}
+.search-form .primary{padding:9px 15px}
+#suggestions{top:calc(100% + 5px);left:0;right:0;z-index:3}
+.hero .engine-row{margin-top:7px;gap:8px}
+.hero .engine{padding:5px 11px}
+.hero .subtle{padding:5px 9px;font-size:.8rem}
+.hero .hint{margin-top:5px;font-size:.75rem}
+.hero .hint:empty{display:none}
+footer{font-size:.72rem}
+@media(max-width:940px){.topbar{flex-wrap:wrap}.topright{flex-wrap:wrap}}
+@media(max-width:620px){.shell{padding:12px}.topright{flex-direction:row;align-items:center;justify-content:flex-start}.topbar{align-items:center}.hero{padding:10px}}

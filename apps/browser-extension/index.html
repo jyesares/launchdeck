@@ -10,16 +10,15 @@
 </head>
 <body>
 <main class="shell">
-  <header class="topbar"><div><div class="eyebrow">YOUR LAUNCHPAD</div><h1>LaunchDeck <span class="version">0.1</span></h1></div><div class="topright"><button id="edit-layout" class="subtle" type="button" aria-pressed="false">Customize</button><span id="storage-status" class="status">Local-first</span><span id="clock" class="clock"></span></div></header>
+  <header class="topbar"><div><h1>LaunchDeck <span class="version">0.1</span></h1></div><div class="topright"><button id="edit-layout" class="subtle" type="button" aria-pressed="false">Customize</button><span id="storage-status" class="status">Local-first</span><span id="clock" class="clock"></span></div></header>
   <section class="hero" aria-label="Search and launch">
-    <div class="section-heading"><h2>Find or launch anything</h2><p>Search the web, or use an action alias like <code>ado 12345</code>.</p></div>
-    <form id="search-form" class="search-form"><label class="sr-only" for="search-input">Search</label><span class="search-icon">⌕</span><input id="search-input" tabindex="1" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" autofocus placeholder="Search or type an alias…" required><button class="primary" type="submit">Go ↗</button></form>
-    <div id="suggestions" role="listbox" aria-label="Launcher suggestions" hidden></div>
+    <div class="launcher-field"><form id="search-form" class="search-form"><label class="sr-only" for="search-input">Search</label><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span><input id="search-input" tabindex="1" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" autofocus placeholder="Search or type an alias…" required><button class="primary" type="submit">Go ↗</button></form>
+    <div id="suggestions" role="listbox" aria-label="Launcher suggestions" hidden></div></div>
     <div class="engine-row"><div id="engines" class="engines"></div><button id="manage-engines" class="subtle" type="button">Manage actions</button></div><div id="search-hint" class="hint" aria-live="polite"></div>
   </section>
   <div id="widget-editor" hidden></div>
   <div id="widget-grid" class="widget-grid"></div>
-  <footer>LaunchDeck • No accounts, servers or tracking required • <a href="https://github.com/jyesares/launchdeck" target="_blank" rel="noopener noreferrer">Source code ↗</a></footer>
+  <footer>LaunchDeck · <a href="https://github.com/jyesares/launchdeck" target="_blank" rel="noopener noreferrer">Source code ↗</a></footer>
 </main>
 <dialog id="modal"><form id="modal-form" class="modal-form"><h2 id="modal-title">New item</h2><div id="modal-fields"></div><p id="modal-error" class="error" role="alert"></p><div class="modal-buttons"><button id="modal-cancel" class="subtle" type="button">Cancel</button><button class="primary" type="submit">Save</button></div></form></dialog>
 </body>
