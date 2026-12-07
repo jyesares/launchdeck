@@ -233,3 +233,7 @@ footer { margin-top: 0; }
 .native-download:hover,.native-manager .native-primary:hover{background:#a2caf3;color:#142438}
 .native-manager:focus{outline:none}
 .native-manager :focus-visible{outline:2px solid #a7ceff;outline-offset:3px}
+
+.desktop-nav{display:flex;gap:6px;align-items:center;max-width:min(42vw,520px);overflow-x:auto;min-width:0;}
+.desktop-nav button{flex:none;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
+.widget-editor-actions select,.widget-editor-actions input{min-width:0;max-width:180px;background:#111823;color:#e7edf7;border:1px solid #40526b;border-radius:6px;padding:5px;}
