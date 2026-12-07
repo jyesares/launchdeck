@@ -1,52 +1,71 @@
-import {widgets,normalizeLayout,moveWidget,updateWidget} from './widget-layout.mjs';
-export function mountWidgets({getLayout,saveLayout}){
+import {widgets} from './widget-layout.mjs';
+import {normalizeWorkspaces,moveToDesktop,deleteDesktop,availableWidgets,MAX_DESKTOPS} from './workspaces.mjs';
+export function mountWidgets({getWorkspaces,saveWorkspaces}){
  const grid=document.querySelector('#widget-grid'),editor=document.querySelector('#widget-editor'),toggle=document.querySelector('#edit-layout');
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
  let draft=null,drag=null,page='home';
- const belongs=w=>page==='workspace'?['notes','tasks'].includes(w.id):!['notes','tasks'].includes(w.id);
- const nav=document.createElement('nav');nav.setAttribute('aria-label','Desktops');nav.style.cssText='display:flex;gap:8px;align-items:center';
- const tabs=['home','workspace'].map(name=>{const b=document.createElement('button');b.type='button';b.className='subtle';b.textContent=name==='home'?'Home':'Workspace';b.onclick=()=>{draft=null;drag=null;page=name;render();};nav.append(b);return b;});
+ const pages=()=>draft??getWorkspaces();
+ const current=()=>pages().find(p=>p.id===page)??pages()[0];
+ const nav=document.createElement('nav');nav.setAttribute('aria-label','Desktops');nav.className='desktop-nav';
  document.querySelector('.topright').prepend(nav);
  const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const button=(text,fn)=>{const b=make('button',text);b.type='button';b.className='subtle';b.addEventListener('click',fn);return b;};
  function apply(layout){
-  for(const w of layout){const node=nodes.get(w.id);node.hidden=w.hidden||!belongs(w);node.style.setProperty('--widget-span',w.width);grid.append(node);}
-  grid.classList.toggle('all-hidden',layout.filter(belongs).every(w=>w.hidden));
+  for(const node of nodes.values())node.hidden=true;
+  for(const w of layout){const node=nodes.get(w.id);if(!node)continue;node.hidden=w.hidden;node.style.setProperty('--widget-span',w.width);grid.append(node);}
+  grid.classList.toggle('all-hidden',layout.every(w=>w.hidden));
   // Match CSS grid's sparse placement; compact link-only rows, stretch panel rows.
   const rows=[];let used=0;
-  for(const w of layout.filter(w=>!w.hidden&&belongs(w))){
+  for(const w of layout.filter(w=>!w.hidden)){
    if(!rows.length||used+w.width>3){rows.push([]);used=0;}
    rows.at(-1).push(w);used+=w.width;
   }
   grid.style.setProperty('--widget-rows',rows.map(row=>row.every(w=>w.id==='pinned'||w.id==='frequent')?'minmax(0,max-content)':'minmax(0,1fr)').join(' ')||'minmax(0,1fr)');
 
  }
- function change(next,focusId,action){draft=next;render();if(focusId)editor.querySelector('[data-id="'+focusId+'"] [data-action="'+action+'"]')?.focus();}
+ function change(next,focusId,action){current().widgets=next;render();if(focusId)editor.querySelector('[data-id="'+focusId+'"] [data-action="'+action+'"]')?.focus();}
  function render(){
-  apply(draft??normalizeLayout(getLayout()));
-  tabs.forEach((b,i)=>{const active=page===(i?'workspace':'home');b.setAttribute('aria-pressed',String(active));b.classList.toggle('active',active);});
+  page=current().id;
+  apply(current().widgets);
+  nav.replaceChildren();
+  for(const p of pages()){const b=button(p.name,()=>{page=p.id;render();});b.setAttribute('aria-pressed',String(page===p.id));b.classList.toggle('active',page===p.id);nav.append(b);}
   editor.hidden=!draft;toggle.setAttribute('aria-pressed',String(!!draft));toggle.textContent=draft?'Cancel customization':'Customize';
   editor.replaceChildren();if(!draft)return;
   const heading=make('div');heading.className='widget-editor-heading';heading.append(make('strong','Customize dashboard'),make('span','Drag rows to reorder, or use the arrow buttons. Changes are saved only with Done.'));
   const actions=make('div');actions.className='widget-editor-actions';
-  actions.append(button('Reset',()=>change(normalizeLayout())),button('Cancel',close),button('Done',()=>{const next=draft;draft=null;saveLayout(next);render();toggle.focus();}));heading.append(actions);editor.append(heading);
+  actions.append(button('Cancel',close),button('Done',()=>{const next=draft;draft=null;saveWorkspaces(next);render();toggle.focus();}));heading.append(actions);editor.append(heading);
+  const controls=make('div');controls.className='widget-editor-actions';
+  const name=make('input');name.value=current().name;name.maxLength=40;name.setAttribute('aria-label','Desktop name');
+  name.onchange=()=>{current().name=name.value.trim()||'Desktop';render();};
+  const add=button('New desktop',()=>{if(draft.length>=MAX_DESKTOPS)return;page=crypto.randomUUID();draft.push({id:page,name:'Desktop '+(draft.length+1),widgets:[]});render();});add.disabled=draft.length>=MAX_DESKTOPS;
+  const reorder=delta=>{const i=draft.findIndex(p=>p.id===page);if(!draft[i+delta])return;[draft[i],draft[i+delta]]=[draft[i+delta],draft[i]];render();};
+  const left=button('← Desktop',()=>reorder(-1)),right=button('Desktop →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
+  const destination=make('select');destination.setAttribute('aria-label','Move widgets to desktop before deleting');for(const p of draft.filter(p=>p.id!==page)){const o=make('option',p.name);o.value=p.id;destination.append(o);}
+  const remove=button('Delete desktop',()=>{if(draft.length<2||!confirm('Delete this desktop and move its widgets to '+destination.selectedOptions[0].textContent+'?'))return;const target=destination.value;draft=deleteDesktop(draft,page,target);page=target;render();});remove.disabled=draft.length<2;destination.disabled=remove.disabled;
+  controls.append(name,add,left,right,destination,remove);
+  const catalog=make('select');catalog.setAttribute('aria-label','Available widgets');for(const w of availableWidgets(draft)){const o=make('option',w.label);o.value=w.id;catalog.append(o);}
+  const addWidget=button('Add widget',()=>{const w=widgets.find(w=>w.id===catalog.value);if(w){current().widgets.push({id:w.id,width:w.width,hidden:false});render();}});addWidget.disabled=!catalog.options.length;catalog.disabled=addWidget.disabled;controls.append(catalog,addWidget);editor.append(controls);
   const list=make('div');list.className='widget-editor-list';
-  for(const [i,w] of draft.entries()){
+  for(const [i,w] of current().widgets.entries()){
    const row=make('div');row.className='widget-editor-row';row.dataset.id=w.id;
    const handle=make('span','⠿');handle.className='widget-drag';handle.draggable=true;handle.title='Drag to reorder';
    handle.addEventListener('dragstart',e=>{drag=w.id;e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';});
    handle.addEventListener('dragend',()=>{drag=null;});
    row.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
-   row.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const from=drag;drag=null;change(moveWidget(draft,from,w.id));});
-   const label=make('label'),check=make('input');check.type='checkbox';check.checked=!w.hidden;check.dataset.action='visible';check.addEventListener('change',()=>change(updateWidget(draft,w.id,{hidden:!check.checked}),w.id,'visible'));label.append(check,make('span',widgets.find(x=>x.id===w.id).label));
+   row.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const from=drag;drag=null;change(move(from,w.id));});
+   const label=make('label'),check=make('input');check.type='checkbox';check.checked=!w.hidden;check.dataset.action='visible';check.addEventListener('change',()=>change(patch(w.id,{hidden:!check.checked}),w.id,'visible'));label.append(check,make('span',widgets.find(x=>x.id===w.id).label));
    const size=make('select');size.dataset.action='size';size.setAttribute('aria-label','Width of '+label.textContent);for(const [v,t] of [[1,'1/3'],[2,'2/3'],[3,'Full']]){const opt=make('option',t);opt.value=v;size.append(opt);}size.value=w.width;size.addEventListener('change',()=>change(updateWidget(draft,w.id,{width:Number(size.value)}),w.id,'size'));
-   const up=button('↑',()=>change(moveWidget(draft,w.id,draft[i-1].id),w.id,'up')),down=button('↓',()=>change(moveWidget(draft,w.id,draft[i+1].id),w.id,'down'));up.disabled=i===0;down.disabled=i===draft.length-1;up.dataset.action='up';down.dataset.action='down';up.setAttribute('aria-label','Move '+label.textContent+' up');down.setAttribute('aria-label','Move '+label.textContent+' down');
-   row.append(handle,label,size,up,down);list.append(row);
+   const up=button('↑',()=>change(move(w.id,current().widgets[i-1].id),w.id,'up')),down=button('↓',()=>change(move(w.id,current().widgets[i+1].id),w.id,'down'));up.disabled=i===0;down.disabled=i===current().widgets.length-1;up.dataset.action='up';down.dataset.action='down';up.setAttribute('aria-label','Move '+label.textContent+' up');down.setAttribute('aria-label','Move '+label.textContent+' down');
+   const target=make('select');target.setAttribute('aria-label','Desktop for '+label.textContent);for(const p of draft){const o=make('option',p.name);o.value=p.id;target.append(o);}target.value=page;target.onchange=()=>{draft=moveToDesktop(draft,w.id,target.value);render();};
+   const detach=button('Remove',()=>{current().widgets=current().widgets.filter(x=>x.id!==w.id);render();});detach.title='Remove from desktop; keep widget data';
+   row.append(handle,label,size,up,down,target,detach);list.append(row);
   }
   editor.append(list);
  }
+ function move(from,to){const next=[...current().widgets],a=next.findIndex(w=>w.id===from),b=next.findIndex(w=>w.id===to);if(a>=0&&b>=0)next.splice(b,0,next.splice(a,1)[0]);return next;}
+ function patch(id,values){return current().widgets.map(w=>w.id===id?{...w,...values}:w);}
  function close(){draft=null;drag=null;render();toggle.focus();}
- toggle.addEventListener('click',()=>{if(draft)close();else{draft=normalizeLayout(getLayout());render();}});
+ toggle.addEventListener('click',()=>{if(draft)close();else{draft=normalizeWorkspaces(getWorkspaces());render();}});
  editor.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
  render();
 }
