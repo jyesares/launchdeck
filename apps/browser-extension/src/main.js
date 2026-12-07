@@ -1,3 +1,4 @@
+import {createLinkService} from './link-service.mjs';
 import {mountTasks} from './widgets/tasks/controller.mjs';
 import {mountNotes} from './widgets/notes/controller.mjs';
 import {mountRegisteredWidgets} from './widget-registry.mjs';
@@ -13,9 +14,6 @@ mountRegisteredWidgets($('#widget-grid'));
 const result = await loadState();
 let state = result.state;
 let storageMode = result.mode;
-let bookmarkSites = [];
-let bookmarkTree = [];
-let topSites = [];
 let saveQueue = Promise.resolve();
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
@@ -36,83 +34,7 @@ function persist() {
   saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot); status(storageMode); });
   return saveQueue;
 }
-function isPinned(url) {
-  return state.pinned.some(p => safeUrl(p.url) === safeUrl(url));
-}
-function addPin(site) {
-  const url = safeUrl(site.url);
-  if (!url) return 'Use a valid HTTP(S) URL.';
-  if (isPinned(url)) return 'This site is already pinned.';
-  if (state.pinned.length >= 60) return 'Maximum of 60 pinned sites reached.';
-  state.pinned.push({id:id(), title:site.title?.trim() || displayHost(url), url});
-  refreshPins();
-}
-function refreshPins() {
-  renderPinned(); renderTopSites(); renderBookmarks($('#bookmark-filter').value); persist();
-}
-function pinButton(site) {
-  const pinned = isPinned(site.url);
-  const button = el('button', 'pin-toggle' + (pinned ? ' is-pinned' : ''));
-  button.type = 'button';
-  button.title = (pinned ? 'Unpin ' : 'Pin ') + (site.title || displayHost(site.url));
-  button.setAttribute('aria-label', button.title);
-  button.setAttribute('aria-pressed', String(pinned));
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox','0 0 24 24');
-  svg.setAttribute('aria-hidden','true');
-  const path = document.createElementNS(svg.namespaceURI,'path');
-  path.setAttribute('d','M16 3l5 5-4 2-3 5v3l-2 2-4-4-5 5 5-5-4-4 2-2h3l5-3z');
-  svg.append(path); button.append(svg);
-  button.addEventListener('click', () => {
-    if (isPinned(site.url)) {
-      state.pinned = state.pinned.filter(p => safeUrl(p.url) !== safeUrl(site.url));
-      refreshPins();
-    } else {
-      const error = addPin(site);
-      if (error) window.alert(error);
-    }
-  });
-  return button;
-}
-function shortcut(site) {
-  const wrapper = el('div', 'shortcut');
-  const a = el('a', 'shortcut-link'); a.href = site.url; a.title = site.title || site.url; a.rel = 'noopener noreferrer';
-  const image = el('img', 'favicon'); image.src = favicon(site.url); image.alt = ''; image.loading = 'lazy';
-  a.append(image, el('span', 'shortcut-title', site.title || displayHost(site.url))); wrapper.append(a);
-  wrapper.append(pinButton(site));
-  return wrapper;
-}
-function renderPinned() {
-  const root = $('#pinned'); root.replaceChildren();
-  if (!state.pinned.length) root.append(el('p', 'empty', 'No pinned sites yet. Add the pages you use most.'));
-  for (const site of state.pinned) if (safeUrl(site.url)) root.append(shortcut(site));
-}
-function renderTopSites() {
-  const root = $('#top-sites'); root.replaceChildren();
-  if (!topSites.length) root.append(el('p', 'empty', 'Chrome did not return any frequently visited sites.'));
-  for (const site of topSites.slice(0, 12)) if (safeUrl(site.url)) root.append(shortcut(site));
-}
-function flatten(nodes, acc = []) {
-  for (const node of nodes) {
-    if (node.url && safeUrl(node.url)) acc.push({title:node.title, url:node.url});
-    if (node.children) flatten(node.children, acc);
-  }
-  return acc;
-}
-function renderBookmarks(filter = '') {
-  const root = $('#bookmarks'); root.replaceChildren();
-  const matches = bookmarkSites.filter(x => (x.title + ' ' + x.url).toLowerCase().includes(filter.toLowerCase())).slice(0, 30);
-  $('#bookmark-count').textContent = bookmarkSites.length + ' links';
-  if (!matches.length) root.append(el('p', 'empty', bookmarkSites.length ? 'No matching bookmarks.' : 'No bookmarks found or permission unavailable.'));
-  for (const site of matches) {
-    const link = el('a', 'bookmark'); link.href = site.url; link.rel = 'noopener noreferrer';
-    const img = el('img', 'small-favicon'); img.alt = ''; img.src = favicon(site.url);
-    const labels = el('div', 'bookmark-labels');
-    labels.append(el('span', '', site.title || displayHost(site.url)), el('small', '', displayHost(site.url)));
-    link.append(img, labels);
-    const row = el('div', 'bookmark-row'); row.append(link, pinButton(site)); root.append(row);
-  }
-}
+const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});
 let suggestions=[], selectedSuggestion=0;
 const appStorage=await chrome.storage.local.get(['protocolApps','removedProtocolApps']);
 let removedProtocolApps=Array.isArray(appStorage.removedProtocolApps)?appStorage.removedProtocolApps:[];
@@ -154,7 +76,7 @@ function renderActions() {
 }
 function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
-  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:bookmarkSites,topSites,usage,protocolApps});
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:links.bookmarkSites,topSites:links.topSites,usage,protocolApps});
   selectedSuggestion=0;root.replaceChildren();
   $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
@@ -264,10 +186,6 @@ function manageActions() {
 }
 $('#modal-cancel').addEventListener('click',()=>$('#modal').close());
 $('#manage-engines').addEventListener('click',manageActions);
-$('#add-pin').addEventListener('click',()=>showModal('Pin a site',[
-  {key:'title',label:'Name',placeholder:'My dashboard'},
-  {key:'url',label:'URL',placeholder:'https://example.com'}
-],data=>addPin(data)));
 $('#search-input').addEventListener('input',updateHint);
 $('#search-input').addEventListener('focus',updateHint);
 $('#search-input').addEventListener('blur',closeSuggestions);
@@ -290,44 +208,11 @@ $('#search-input').addEventListener('keydown',event=>{
 $('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});
 mountTasks({root: $('[data-widget="tasks"]'),state,el,id,persist});
 mountNotes({root: $('[data-widget="notes"]'),state,el,id,persist,getStorageMode:()=>storageMode});
-$('#bookmark-filter').addEventListener('input',event=>renderBookmarks(event.target.value));
 function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
 clock();setInterval(clock,30000);
 mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});
-renderPinned();renderActions();updateHint();
-try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
-async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
-await refreshBookmarks();
-chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
-chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
-chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
-chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
-chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
-const explore=el('button','subtle','Explore folders');explore.type='button';$('#bookmark-count').before(explore);
-explore.onclick=()=>{
- const dialog=el('dialog','native-manager'),search=el('input','native-search'),crumb=el('div','builder-options'),list=el('div','bookmark-list'),controls=el('div','builder-options');
- search.placeholder='Search all bookmarks…';search.setAttribute('aria-label','Search all bookmarks');
- let path=[],grid=false;
- const button=(title,fn)=>{const b=el('button','subtle',title);b.type='button';b.onclick=fn;return b;};
- const roots=()=>bookmarkTree.flatMap(n=>n.children||[]);
- function render(){
-  crumb.replaceChildren(button('Bookmarks',()=>{path=[];search.value='';render();}));
-  path.forEach((folder,i)=>crumb.append(button(folder.title||'Folder',()=>{path=path.slice(0,i+1);search.value='';render();})));
-  const q=search.value.trim().toLowerCase();
-  const nodes=q?bookmarkSites.filter(n=>(n.title+' '+n.url).toLowerCase().includes(q)):path.at(-1)?.children||roots();
-  list.replaceChildren();list.style.cssText=grid?'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;overflow:auto;min-height:0':'overflow:auto;min-height:0';
-  for(const n of nodes){
-   if(!n.url){list.append(button('📁 '+(n.title||'Folder'),()=>{path.push(n);search.value='';render();}));continue;}
-   if(!safeUrl(n.url))continue;
-   const a=el('a','bookmark',n.title||displayHost(n.url));a.href=n.url;a.rel='noopener noreferrer';a.title=n.url;
-   const row=el('div','bookmark-row');row.append(a,pinButton(n));list.append(row);
-  }
-  if(!list.children.length)list.append(el('p','empty','No bookmarks found.'));
- }
- controls.append(button('List / Grid',()=>{grid=!grid;render();}),button('Close',()=>dialog.close()));
- search.oninput=render;dialog.append(el('h2','','Bookmark explorer'),search,crumb,list,controls);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);render();dialog.showModal();
-};
-
+renderActions();updateHint();
+await links.initialize();
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 async function manageApps(){
  const dialog=document.createElement('dialog');dialog.className='native-manager';
