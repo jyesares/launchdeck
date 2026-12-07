@@ -36,7 +36,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   actions.append(button('Cancel',close),button('Done',()=>{const next=draft;draft=null;saveWorkspaces(next);render();toggle.focus();}));heading.append(actions);editor.append(heading);
   const controls=make('div');controls.className='widget-editor-actions';
   const name=make('input');name.value=current().name;name.maxLength=40;name.setAttribute('aria-label','Desktop name');
-  name.onchange=()=>{current().name=name.value.trim()||'Desktop';render();};
+  name.oninput=()=>{current().name=name.value.trim()||'Desktop';const active=nav.querySelector('[aria-pressed="true"]');if(active)active.textContent=current().name;};
   const add=button('New desktop',()=>{if(draft.length>=MAX_DESKTOPS)return;page=crypto.randomUUID();draft.push({id:page,name:'Desktop '+(draft.length+1),widgets:[]});render();});add.disabled=draft.length>=MAX_DESKTOPS;
   const reorder=delta=>{const i=draft.findIndex(p=>p.id===page);if(!draft[i+delta])return;[draft[i],draft[i+delta]]=[draft[i+delta],draft[i]];render();};
   const left=button('← Desktop',()=>reorder(-1)),right=button('Desktop →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
@@ -54,7 +54,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
    row.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
    row.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const from=drag;drag=null;change(move(from,w.id));});
    const label=make('label'),check=make('input');check.type='checkbox';check.checked=!w.hidden;check.dataset.action='visible';check.addEventListener('change',()=>change(patch(w.id,{hidden:!check.checked}),w.id,'visible'));label.append(check,make('span',widgets.find(x=>x.id===w.id).label));
-   const size=make('select');size.dataset.action='size';size.setAttribute('aria-label','Width of '+label.textContent);for(const [v,t] of [[1,'1/3'],[2,'2/3'],[3,'Full']]){const opt=make('option',t);opt.value=v;size.append(opt);}size.value=w.width;size.addEventListener('change',()=>change(updateWidget(draft,w.id,{width:Number(size.value)}),w.id,'size'));
+   const size=make('select');size.dataset.action='size';size.setAttribute('aria-label','Width of '+label.textContent);for(const [v,t] of [[1,'1/3'],[2,'2/3'],[3,'Full']]){const opt=make('option',t);opt.value=v;size.append(opt);}size.value=w.width;size.addEventListener('change',()=>change(patch(w.id,{width:Number(size.value)}),w.id,'size'));
    const up=button('↑',()=>change(move(w.id,current().widgets[i-1].id),w.id,'up')),down=button('↓',()=>change(move(w.id,current().widgets[i+1].id),w.id,'down'));up.disabled=i===0;down.disabled=i===current().widgets.length-1;up.dataset.action='up';down.dataset.action='down';up.setAttribute('aria-label','Move '+label.textContent+' up');down.setAttribute('aria-label','Move '+label.textContent+' down');
    const target=make('select');target.setAttribute('aria-label','Desktop for '+label.textContent);for(const p of draft){const o=make('option',p.name);o.value=p.id;target.append(o);}target.value=page;target.onchange=()=>{draft=moveToDesktop(draft,w.id,target.value);render();};
    const detach=button('Remove',()=>{current().widgets=current().widgets.filter(x=>x.id!==w.id);render();});detach.title='Remove from desktop; keep widget data';
