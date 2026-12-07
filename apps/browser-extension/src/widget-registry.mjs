@@ -20,5 +20,5 @@ export function initializeWidgets(grid,context){
  }
 }
 export function mountRegisteredWidgets(grid){
- for(const widget of widgets){const root=document.createElement('div');widget.mount(root);const node=root.firstElementChild;if(!node||root.children.length!==1||node.dataset.widget!==widget.id)throw new Error('Invalid widget root: '+widget.id);grid.append(node);}
+ for(const widget of widgets){const root=document.createElement('div');widget.mount(root);const node=root.firstElementChild;if(!node||root.children.length!==1||node.dataset.widget!==widget.id)throw new Error('Invalid widget root: '+widget.id);grid.append(node);const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./widgets/'+widget.id+'/styles.css',import.meta.url).href;if(widget.styles)document.head.append(style);}
 }
