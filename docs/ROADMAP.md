@@ -42,7 +42,7 @@ Owner confirmed 33/33 JavaScript regression tests and Opera URI manager validati
 
 Dynamic named desktops: create, rename, reorder and delete pages; move widgets between pages; allow all widgets on one page or distribute them across multiple pages. Preserve existing Home and Workspace layouts and content on migration. Introduce a widget registry for future widget types, keep the launcher shared, and preserve compact desktop layout. Improve accessibility, icons and visual polish.
 
-Owner confirmed all 12 dynamic desktop manual checks in Opera, including migration, create/rename/reorder/delete, widget moves, resize, detach and re-add without data loss, cancel, persistence and shared launcher. Automated test count for the latest revision is not yet confirmed.
+Owner confirmed all 12 dynamic desktop manual checks in Opera, including migration, create/rename/reorder/delete, widget moves, resize, detach and re-add without data loss, cancel, persistence and shared launcher. Owner also confirmed 41/41 automated tests passing via npm test.
 
 ## Remaining cross-cutting work
 
