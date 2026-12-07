@@ -237,3 +237,8 @@ footer { margin-top: 0; }
 .desktop-nav{display:flex;gap:6px;align-items:center;max-width:min(42vw,520px);overflow-x:auto;min-width:0;}
 .desktop-nav button{flex:none;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
 .widget-editor-actions select,.widget-editor-actions input{min-width:0;max-width:180px;background:#111823;color:#e7edf7;border:1px solid #40526b;border-radius:6px;padding:5px;}
+
+#widget-editor .widget-editor-actions{margin-top:8px;}
+#widget-editor .widget-editor-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));}
+#widget-editor .widget-editor-row label{flex:0 1 auto;}
+@media(min-width:900px){#widget-editor{max-height:38vh;overflow:auto;}}
