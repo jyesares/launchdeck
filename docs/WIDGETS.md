@@ -10,4 +10,4 @@ New widgets are available in Customize, not automatically assigned to existing d
 
 Run npm test and npm run prepare:opera, then reload the extension and add the widget through Customize.
 
-The owner confirmed existing widgets function in Opera after controller extraction. Automated test count and generated-widget smoke test remain unconfirmed.
+The owner confirmed existing widgets function in Opera after controller extraction. Baseline: 44 automated tests passed. The owner generated Countdown and confirmed in Opera that it was not automatically placed and could be added to a desktop. The final test rerun after adapting the catalog assertion, and move/resize/reload checks, remain unconfirmed.
