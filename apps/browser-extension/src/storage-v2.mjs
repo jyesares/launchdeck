@@ -1,3 +1,4 @@
+import {normalizeWidgetData} from './widget-data.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {normalizeLayout} from './widget-layout.mjs';
 const KEY = 'launchdeck.v1';
@@ -17,6 +18,7 @@ export function normalize(raw) {
     actions: Array.isArray(obj.actions) && obj.actions.length ? obj.actions.filter(a => a && typeof a.template === 'string') : DEFAULT_ACTIONS.map(a => ({ ...a })),
     layout: normalizeLayout(obj.layout),
     ...(Array.isArray(obj.workspaces)?{workspaces:normalizeWorkspaces(obj.workspaces,obj.layout)}:{}),
+    ...(Array.isArray(obj.widgetData)?{widgetData:normalizeWidgetData(obj.widgetData)}:{}),
     preferredAction: typeof obj.preferredAction === 'string' ? obj.preferredAction : 'google',
   };
 }
@@ -26,13 +28,13 @@ export const PREFIX='launchdeck.v2.';
 export const META=PREFIX+'meta';
 export const BACKUP=PREFIX+'backup';
 export const PENDING=PREFIX+'pending';
-const groups=['pinned','notes','tasks','actions'];
+const groups=['pinned','notes','tasks','actions','widgetData'];
 export const bytes=(key,value)=>new TextEncoder().encode(key+JSON.stringify(value)).length;
 export function encode(state){
   const data=normalize(state), records={}, order={};
   for(const group of groups){
     order[group]=[];
-    for(const [index,item] of data[group].entries()){
+    for(const [index,item] of (data[group]??[]).entries()){
       const key=PREFIX+group+'.'+encodeURIComponent(String(item.id??index));
       if(Object.hasOwn(records,key))throw Error('Duplicate record ID');
       const raw=JSON.stringify(item);
@@ -59,6 +61,7 @@ export function decode(records){
   const meta=records[META];if(meta?.version!==2)throw Error('Missing storage metadata');
   const state={preferredAction:meta.preferredAction,layout:meta.layout,workspaces:meta.workspaces};
   for(const group of groups){
+    if(group==='widgetData'&&!meta.pages[group])continue;
     state[group]=[];
     for(let i=0;i<meta.pages[group];i++){
       const page=records[PREFIX+'order.'+group+'.'+i];if(!Array.isArray(page))throw Error('Missing order page');

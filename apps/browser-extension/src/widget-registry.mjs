@@ -1,3 +1,4 @@
+import {createWidgetData} from './widget-data.mjs';
 import pinned from './widgets/pinned/widget.mjs';
 import frequent from './widgets/frequent/widget.mjs';
 import bookmarks from './widgets/bookmarks/widget.mjs';
@@ -16,7 +17,7 @@ validateWidgets(widgets);
 export function initializeWidgets(grid,context){
  for(const widget of widgets){
   const root=Array.from(grid.children).find(node=>node.dataset.widget===widget.id);
-  if(widget.initialize)widget.initialize({...context,root});
+  if(widget.initialize){const storage=createWidgetData(context.state,widget.id,context.persist);widget.initialize(widget.legacy?{...context,root,storage}:{root,storage});}
  }
 }
 export function mountRegisteredWidgets(grid){
