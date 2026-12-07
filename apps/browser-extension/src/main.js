@@ -1,3 +1,4 @@
+import {mountRegisteredWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
@@ -6,6 +7,7 @@ import { parseAliases, resolve, externalUrl, expandExternal, templateExample, cu
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
+mountRegisteredWidgets($('#widget-grid'));
 const result = await loadState();
 let state = result.state;
 let storageMode = result.mode;

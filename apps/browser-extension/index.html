@@ -18,13 +18,7 @@
     <div class="engine-row"><div id="engines" class="engines"></div><button id="manage-engines" class="subtle" type="button">Manage actions</button></div><div id="search-hint" class="hint" aria-live="polite"></div>
   </section>
   <div id="widget-editor" hidden></div>
-  <div id="widget-grid" class="widget-grid">
-  <section class="link-section" data-widget="pinned"><div class="section-heading inline"><h2>Pinned</h2><button id="add-pin" class="subtle" type="button">+ Pin a site</button></div><div id="pinned" class="shortcut-grid"></div></section>
-  <section class="link-section" data-widget="frequent"><div class="section-heading inline"><h2>Frequently visited</h2><span class="muted">From this browser</span></div><div id="top-sites" class="shortcut-grid"></div></section>
-    <section class="panel" data-widget="bookmarks"><div class="section-heading inline"><h2>Bookmarks</h2><span id="bookmark-count" class="muted"></span></div><label class="sr-only" for="bookmark-filter">Filter bookmarks</label><input id="bookmark-filter" class="small-input" placeholder="Filter bookmarks…"><div id="bookmarks" class="bookmark-list"></div></section>
-    <section class="panel notes-panel" data-widget="notes"><div class="section-heading inline"><h2>Notes</h2><button id="new-note" class="subtle" type="button">+ New</button></div><div id="note-tabs" class="note-tabs" aria-label="Select note"></div><div class="note-toolbar"><label class="sr-only" for="note-title">Note title</label><input id="note-title" placeholder="Untitled note"><button id="delete-note" class="icon-button" type="button" aria-label="Delete note" title="Delete note">×</button></div><label class="sr-only" for="note">Note content</label><textarea id="note" placeholder="Capture a thought…"></textarea><span id="note-status" class="muted" aria-live="polite"></span></section>
-    <section class="panel" data-widget="tasks"><div class="section-heading inline"><h2>Tasks</h2><span id="task-count" class="muted"></span></div><form id="task-form" class="inline-form"><label class="sr-only" for="task-input">New task</label><input id="task-input" placeholder="Add a task…" required><button type="submit" class="primary">Add</button></form><div id="tasks" class="task-list"></div></section>
-  </div>
+  <div id="widget-grid" class="widget-grid"></div>
   <footer>LaunchDeck • No accounts, servers or tracking required • <a href="https://github.com/jyesares/launchdeck" target="_blank" rel="noopener noreferrer">Source code ↗</a></footer>
 </main>
 <dialog id="modal"><form id="modal-form" class="modal-form"><h2 id="modal-title">New item</h2><div id="modal-fields"></div><p id="modal-error" class="error" role="alert"></p><div class="modal-buttons"><button id="modal-cancel" class="subtle" type="button">Cancel</button><button class="primary" type="submit">Save</button></div></form></dialog>
