@@ -1,4 +1,4 @@
-import {mkdir,readFile,writeFile,access} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 const id=process.argv[2];
@@ -6,12 +6,12 @@ if(!id||! /^[a-z][a-z0-9-]{0,39}$/.test(id)){console.error('Usage: npm run creat
 const root=fileURLToPath(new URL('../',import.meta.url));
 const src=join(root,'apps/browser-extension/src'),dir=join(src,'widgets',id),registry=join(src,'widget-registry.mjs');
 const original=await readFile(registry,'utf8');
-if(original.includes("'./widgets/"+id+"/widget.mjs'"))throw Error('Widget already registered');
+if(original.includes('./widgets/'+id+'/widget.mjs'))throw Error('Widget already registered');
 const match=original.match(/export const widgets=\[([^\]]*)\];/);
 if(!match)throw Error('Registry format not recognized');
 const binding='widget_'+id.replaceAll('-','_');
 if(original.includes('import '+binding+' '))throw Error('Registry binding collision');
-const label=id.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+const label=id.split('-').filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
 await mkdir(dir);
 await writeFile(join(dir,'widget.mjs'), 'export default {\n id:'+JSON.stringify(id)+', label:'+JSON.stringify(label)+', width:1, version:1, legacy:false,\n mount(root){\n  const section=document.createElement("section");section.className="panel";section.dataset.widget='+JSON.stringify(id)+';\n  const heading=document.createElement("h2");heading.textContent='+JSON.stringify(label)+';section.append(heading);root.append(section);\n  return ()=>section.remove();\n }\n};\n');
 await writeFile(join(dir,'styles.css'),'/* Optional widget-scoped styles. Import via a packaged stylesheet link. */\n');
