@@ -28,6 +28,19 @@ Open opera://extensions, enable Developer mode and load dist/opera. Disable othe
 
 Features include pinned sites, bookmarks, frequently visited pages, notes, tasks, customizable widget layout, URL-template actions, universal launcher and best-effort sync with local backup.
 
+## Local development commands
+
+Run from the repository root. No npm dependencies or npm install are required.
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run local JavaScript tests |
+| `npm run prepare:chrome` | Prepare unpacked Chrome extension |
+| `npm run prepare:opera` | Prepare unpacked Opera extension |
+| `npm run package` | Build both browser ZIP archives |
+| `npm run release -- --version 0.1.0-alpha.2` | Publish a preview using authenticated GitHub CLI (requires a clean, published branch and matching manifest version) |
+| `npm run` | List available scripts |
+
 ## Data and synchronization
 
 LaunchDeck reads native browser bookmarks and folders without duplicating them. Chrome manages their account synchronization independently of the extension's 100 KiB sync quota. LaunchDeck uses extension storage for pinned shortcuts, notes, tasks, web actions and widget layout, with local backup on sync failure. Protocol app approvals remain local. Chrome-to-Chrome synchronization has been observed on Windows and macOS; cross-browser sync is not guaranteed. See [architecture](docs/ARCHITECTURE.md) and [setup](docs/CROSS-PLATFORM.md).
