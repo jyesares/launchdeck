@@ -1,0 +1,21 @@
+import {mkdir,readFile,writeFile,access} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+const id=process.argv[2];
+if(!id||! /^[a-z][a-z0-9-]{0,39}$/.test(id)){console.error('Usage: npm run create:widget -- widget-name');process.exit(1);}
+const root=fileURLToPath(new URL('../',import.meta.url));
+const src=join(root,'apps/browser-extension/src'),dir=join(src,'widgets',id),registry=join(src,'widget-registry.mjs');
+const original=await readFile(registry,'utf8');
+if(original.includes("'./widgets/"+id+"/widget.mjs'"))throw Error('Widget already registered');
+const match=original.match(/export const widgets=\[([^\]]*)\];/);
+if(!match)throw Error('Registry format not recognized');
+const binding='widget_'+id.replaceAll('-','_');
+if(original.includes('import '+binding+' '))throw Error('Registry binding collision');
+const label=id.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+await mkdir(dir);
+await writeFile(join(dir,'widget.mjs'), 'export default {\n id:'+JSON.stringify(id)+', label:'+JSON.stringify(label)+', width:1, version:1, legacy:false,\n mount(root){\n  const section=document.createElement("section");section.className="panel";section.dataset.widget='+JSON.stringify(id)+';\n  const heading=document.createElement("h2");heading.textContent='+JSON.stringify(label)+';section.append(heading);root.append(section);\n  return ()=>section.remove();\n }\n};\n');
+await writeFile(join(dir,'styles.css'),'/* Optional widget-scoped styles. Import via a packaged stylesheet link. */\n');
+await writeFile(join(dir,'README.md'),'# '+label+'\n\nImplement the widget in widget.mjs. See docs/WIDGETS.md.\n');
+await writeFile(join(root,'tests',id+'-widget.test.mjs'), 'import test from "node:test";\nimport assert from "node:assert/strict";\nimport widget from "../apps/browser-extension/src/widgets/'+id+'/widget.mjs";\ntest("'+id+' widget contract",()=>{assert.equal(widget.id,"'+id+'");assert.equal(typeof widget.mount,"function");assert.equal(widget.legacy,false);});\n',{flag:'wx'});
+await writeFile(registry,'import '+binding+' from "./widgets/'+id+'/widget.mjs";\n'+original.replace(match[0],'export const widgets=['+match[1]+','+binding+'];'));
+console.log('Created '+id+'. Run npm test and npm run prepare:opera.');

@@ -1,7 +1,5 @@
 import {createLinkService} from './link-service.mjs';
-import {mountTasks} from './widgets/tasks/controller.mjs';
-import {mountNotes} from './widgets/notes/controller.mjs';
-import {mountRegisteredWidgets} from './widget-registry.mjs';
+import {mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
@@ -206,8 +204,7 @@ $('#search-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();launch(suggestions[selectedSuggestion],true);}
 });
 $('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});
-mountTasks({root: $('[data-widget="tasks"]'),state,el,id,persist});
-mountNotes({root: $('[data-widget="notes"]'),state,el,id,persist,getStorageMode:()=>storageMode});
+initializeWidgets($('#widget-grid'),{state,el,id,persist,getStorageMode:()=>storageMode});
 function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
 clock();setInterval(clock,30000);
 mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});

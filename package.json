@@ -6,6 +6,7 @@
     "prepare:chrome": "node scripts/prepare-browser.mjs chrome",
     "prepare:opera": "node scripts/prepare-browser.mjs opera",
     "package": "node scripts/package-browser.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "create:widget": "node scripts/create-widget.mjs"
   }
 }
