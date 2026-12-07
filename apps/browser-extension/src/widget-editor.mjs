@@ -1,5 +1,5 @@
 import {widgets} from './widget-layout.mjs';
-import {normalizeWorkspaces,moveToDesktop,deleteDesktop,availableWidgets,MAX_DESKTOPS} from './workspaces.mjs';
+import {normalizeWorkspaces,moveToDesktop,deleteDesktop,MAX_DESKTOPS} from './workspaces.mjs';
 export function mountWidgets({getWorkspaces,saveWorkspaces}){
  const grid=document.querySelector('#widget-grid'),editor=document.querySelector('#widget-editor'),toggle=document.querySelector('#edit-layout');
  const nodes=new Map([...grid.children].map(node=>[node.dataset.widget,node]));
@@ -40,11 +40,24 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   const add=button('New desktop',()=>{if(draft.length>=MAX_DESKTOPS)return;page=crypto.randomUUID();draft.push({id:page,name:'Desktop '+(draft.length+1),widgets:[]});render();});add.disabled=draft.length>=MAX_DESKTOPS;
   const reorder=delta=>{const i=draft.findIndex(p=>p.id===page);if(!draft[i+delta])return;[draft[i],draft[i+delta]]=[draft[i+delta],draft[i]];render();};
   const left=button('← Desktop',()=>reorder(-1)),right=button('Desktop →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
-  const destination=make('select');destination.setAttribute('aria-label','Move widgets to desktop before deleting');for(const p of draft.filter(p=>p.id!==page)){const o=make('option',p.name);o.value=p.id;destination.append(o);}
-  const remove=button('Delete desktop',()=>{if(draft.length<2||!confirm('Delete this desktop and move its widgets to '+destination.selectedOptions[0].textContent+'?'))return;const target=destination.value;draft=deleteDesktop(draft,page,target);page=target;render();});remove.disabled=draft.length<2;destination.disabled=remove.disabled;
-  controls.append(name,add,left,right,destination,remove);
-  const catalog=make('select');catalog.setAttribute('aria-label','Available widgets');for(const w of availableWidgets(draft)){const o=make('option',w.label);o.value=w.id;catalog.append(o);}
-  const addWidget=button('Add widget',()=>{const w=widgets.find(w=>w.id===catalog.value);if(w){current().widgets.push({id:w.id,width:w.width,hidden:false});render();}});addWidget.disabled=!catalog.options.length;catalog.disabled=addWidget.disabled;controls.append(catalog,addWidget);editor.append(controls);
+  const remove=button('Delete desktop…',()=>{
+   const dialog=make('dialog');const title=make('h3','Delete '+current().name);dialog.append(title,make('p','Choose where to move its widgets.'));
+   for(const target of draft.filter(p=>p.id!==page)){dialog.append(button('Move to '+target.name,()=>{draft=deleteDesktop(draft,page,target.id);page=target.id;dialog.close();render();}));}
+   dialog.append(button('Cancel',()=>dialog.close()));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+  });remove.disabled=draft.length<2;
+  controls.append(make('strong','Desktop'),name,add,left,right,remove);editor.append(controls);
+  const catalog=make('div');catalog.className='widget-editor-actions';catalog.append(make('strong','Add or move widgets here'));
+  for(const w of widgets){
+   const owner=draft.find(p=>p.widgets.some(x=>x.id===w.id));
+   if(owner?.id===page)continue;
+   catalog.append(button(owner?'Move '+w.label+' from '+owner.name:'Add '+w.label,()=>{
+    if(owner)draft=moveToDesktop(draft,w.id,page);
+    else current().widgets.push({id:w.id,width:w.width,hidden:false});
+    render();
+   }));
+  }
+  if(catalog.children.length===1)catalog.append(make('span','All widgets are on this desktop.'));
+  editor.append(catalog,make('strong','Widgets on '+current().name));
   const list=make('div');list.className='widget-editor-list';
   for(const [i,w] of current().widgets.entries()){
    const row=make('div');row.className='widget-editor-row';row.dataset.id=w.id;
@@ -58,7 +71,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
    const up=button('↑',()=>change(move(w.id,current().widgets[i-1].id),w.id,'up')),down=button('↓',()=>change(move(w.id,current().widgets[i+1].id),w.id,'down'));up.disabled=i===0;down.disabled=i===current().widgets.length-1;up.dataset.action='up';down.dataset.action='down';up.setAttribute('aria-label','Move '+label.textContent+' up');down.setAttribute('aria-label','Move '+label.textContent+' down');
    const target=make('select');target.setAttribute('aria-label','Desktop for '+label.textContent);for(const p of draft){const o=make('option',p.name);o.value=p.id;target.append(o);}target.value=page;target.onchange=()=>{draft=moveToDesktop(draft,w.id,target.value);render();};
    const detach=button('Remove',()=>{current().widgets=current().widgets.filter(x=>x.id!==w.id);render();});detach.title='Remove from desktop; keep widget data';
-   row.append(handle,label,size,up,down,target,detach);list.append(row);
+   const widthLabel=make('label','Width');widthLabel.append(size);const targetLabel=make('label','Move to');targetLabel.append(target);row.append(handle,label,widthLabel,up,down,targetLabel,detach);list.append(row);
   }
   editor.append(list);
  }
