@@ -8,6 +8,15 @@ import { parseAliases, resolve, externalUrl, expandExternal, templateExample, cu
 import { buildTemplate, candidates } from './action-builder.mjs';
 
 const $ = selector => document.querySelector(selector);
+// Request initial launcher focus without stealing it from another page control.
+function focusLauncherOnOpen(){
+  const input=$('#search-input'),active=document.activeElement;
+  if(document.visibilityState==='visible'&&input&&(active===document.body||active===document.documentElement||active===input)){
+    input.focus({preventScroll:true});
+  }
+}
+focusLauncherOnOpen();
+
 mountRegisteredWidgets($('#widget-grid'));
 const result = await loadState();
 let state = result.state;
@@ -209,6 +218,7 @@ function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hou
 clock();setInterval(clock,30000);
 mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});
 renderActions();updateHint();
+focusLauncherOnOpen();
 await links.initialize();
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 async function manageApps(){
