@@ -1,6 +1,10 @@
 import {pointerDrag} from '../../drag-preview.mjs';
 export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBookmarkTree,persist,moveBookmark}){
  let collection='Pinned',path=[],list=false,drag=null,busy=false;const targets=new WeakMap();
+ let pinnedFolders=[];
+ const folderKey='launchdeck.library.pinnedFolders';
+ chrome.storage.local.get(folderKey).then(data=>{pinnedFolders=Array.isArray(data[folderKey])?data[folderKey].filter(x=>typeof x==='string'):[];render();}).catch(console.warn);
+ function toggleFolder(id){pinnedFolders=pinnedFolders.includes(id)?pinnedFolders.filter(x=>x!==id):[...pinnedFolders,id];chrome.storage.local.set({[folderKey]:pinnedFolders}).catch(console.warn);render();}
  const preferenceKey='launchdeck.library.view';
  chrome.storage.local.get(preferenceKey).then(data=>{if(data[preferenceKey]==='list'){list=true;render();}}).catch(console.warn);
  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,7 +42,7 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
  }
  function bindTile(node,n){node.dataset.libraryId=n.id||'';if(collection==='Frequent'||collection==='Recent'||!n.id||n.unmodifiable)return;bindDrop(node,n);if(collection==='Bookmarks'&&n.parentId==='0')return;node.draggable=false;for(const a of node.querySelectorAll('a,img'))a.draggable=false;
  function targetAt(hit){for(let n=hit;n&&n!==panel;n=n.parentElement){if(targets.has(n))return targets.get(n);}return null;}
- pointerDrag(node,node,{ignore:e=>busy||!!(e.target.closest('button')&&e.target.closest('button')!==node),
+ pointerDrag(node,node,{ignore:e=>busy||!!e.target.closest('.pin-toggle,.bookmark-toggle'),
  start(){drag={id:n.id,collection};node.classList.add('library-dragging');panel.classList.add('is-sorting');},
  move(e,hit){for(const n of panel.querySelectorAll('.library-drop-before,.library-drop-after,.library-drop-folder'))n.classList.remove('library-drop-before','library-drop-after','library-drop-folder');targetAt(hit)?.over(e);},
  async end(e,hit){const target=targetAt(hit);if(target&&await target.drop(e))return;clearDrag();render();},
@@ -52,7 +56,9 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
   for(const b of view.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.view===(list?'list':'grid')));
   const roots=getBookmarkTree().flatMap(n=>n.children||[]);
   function recent(entries){return entries.flatMap(n=>n.url?[n]:recent(n.children||[]));}
-  let nodes=collection==='Pinned'?state.pinned:collection==='Frequent'?getTopSites():collection==='Recent'?recent(roots).filter(n=>safeUrl(n.url)&&n.dateAdded).sort((a,b)=>b.dateAdded-a.dateAdded).slice(0,30):roots;
+  function folders(entries,parent=[]){return entries.flatMap(n=>n.url?[]:[{...n,folderPath:[...parent,n.id]},...folders(n.children||[],[...parent,n.id])]);}
+  const allFolders=folders(roots);
+  let nodes=collection==='Pinned'?[...pinnedFolders.map(id=>allFolders.find(n=>n.id===id)).filter(Boolean),...state.pinned]:collection==='Frequent'?getTopSites():collection==='Recent'?recent(roots).filter(n=>safeUrl(n.url)&&n.dateAdded).sort((a,b)=>b.dateAdded-a.dateAdded).slice(0,30):roots;
   tree.hidden=crumb.hidden=collection!=='Bookmarks';
   if(collection==='Bookmarks'){
    const home=button('',()=>navigate([]),'library-crumb');home.append(icon('home'),el('span','','Bookmarks'));crumb.append(home);
@@ -65,7 +71,7 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
   items.classList.toggle('qa-list',list);
   for(const n of nodes){
    if(n.url){if(safeUrl(n.url)){const tile=shortcut(n);bindTile(tile,n);items.append(tile);}}
-   else if(collection==='Bookmarks'){const b=button('',()=>navigate([...path,n.id]),'qa-folder library-folder');b.append(icon('folder'),el('strong','',n.title||'Folder'),el('small','',(n.children||[]).length+' items'));bindTile(b,n);items.append(b);}
+   else if(collection==='Bookmarks'||collection==='Pinned'){const b=button('',()=>{if(collection==='Pinned'){collection='Bookmarks';navigate(n.folderPath);}else navigate([...path,n.id]);},'qa-folder library-folder');b.append(icon('folder'),el('strong','',n.title||'Folder'),el('small','',(n.children||[]).length+' items'));const wrap=el('div','library-folder-wrap');const pin=button('',()=>toggleFolder(n.id),'pin-toggle'+(pinnedFolders.includes(n.id)?' is-pinned':''));pin.append(icon('Pinned'));pin.title=pinnedFolders.includes(n.id)?'Unpin folder':'Pin folder';pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',String(pinnedFolders.includes(n.id)));wrap.append(b,pin);if(collection==='Bookmarks')bindTile(wrap,n);items.append(wrap);}
   }
   if(!items.children.length)items.append(el('p','empty',collection==='Pinned'?'Pin a website from the launcher to see it here.':'No links in this collection.'));
   animate(direction);
