@@ -1,4 +1,3 @@
-import {dragPreview} from '../../drag-preview.mjs';
 export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBookmarkTree,persist,moveBookmark}){
  let collection='Pinned',path=[],list=false,drag=null,busy=false;
  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,7 +35,7 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
   });
  }
  function bindTile(node,n){node.dataset.libraryId=n.id||'';if(collection==='Frequent'||!n.id||n.unmodifiable)return;bindDrop(node,n);if(collection==='Bookmarks'&&n.parentId==='0')return;node.draggable=true;for(const a of node.querySelectorAll('a,img'))a.draggable=false;
- node.addEventListener('dragstart',e=>{if(busy||e.target.closest('button')&&e.target!==node){e.preventDefault();return;}drag={id:n.id,collection};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','library:'+n.id);dragPreview(e,node,n.title||n.url||'Folder');node.classList.add('library-dragging');document.querySelector('.library')?.classList.add('is-sorting');});node.addEventListener('dragend',()=>{if(drag){clearDrag();render();}});}
+ node.addEventListener('dragstart',e=>{if(busy||e.target.closest('button')&&e.target!==node){e.preventDefault();return;}drag={id:n.id,collection};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','library:'+n.id);e.dataTransfer.setDragImage(node,Math.min(24,node.offsetWidth/2),Math.min(20,node.offsetHeight/2));node.classList.add('library-dragging');document.querySelector('.library')?.classList.add('is-sorting');});node.addEventListener('dragend',()=>{if(drag){clearDrag();render();}});}
  function render(direction=0){
   tabs.replaceChildren();crumb.replaceChildren();items.replaceChildren();tree.replaceChildren();
   for(const name of ['Pinned','Frequent','Bookmarks']){
