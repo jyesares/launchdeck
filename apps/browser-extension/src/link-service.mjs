@@ -3,6 +3,16 @@ import {createFrequent} from './widgets/frequent/controller.mjs';
 import {createBookmarks} from './widgets/bookmarks/controller.mjs';
 export function createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal}){
 let bookmarkSites=[],bookmarkTree=[],topSites=[];
+function siteIcon(url,className){
+ const wrapper=el('span',className+' site-icon');
+ wrapper.setAttribute('aria-hidden','true');
+ const fallback=el('span','site-icon-fallback',(displayHost(url).replace(/^www\./i,'')[0]||'?').toUpperCase());
+ const image=el('img');image.alt='';
+ image.addEventListener('load',()=>wrapper.classList.add('has-icon'));
+ image.addEventListener('error',()=>{wrapper.classList.remove('has-icon');image.remove();});
+ wrapper.append(fallback,image);image.src=favicon(url);
+ return wrapper;
+}
 function isPinned(url) {
   return state.pinned.some(p => safeUrl(p.url) === safeUrl(url));
 }
@@ -44,7 +54,7 @@ function pinButton(site) {
 function shortcut(site) {
   const wrapper = el('div', 'shortcut');
   const a = el('a', 'shortcut-link'); a.href = site.url; a.title = site.title || site.url; a.rel = 'noopener noreferrer';
-  const image = el('img', 'favicon'); image.src = favicon(site.url); image.alt = ''; image.loading = 'lazy';
+  const image = siteIcon(site.url,'favicon');
   a.append(image, el('span', 'shortcut-title', site.title || displayHost(site.url))); wrapper.append(a);
   wrapper.append(pinButton(site));
   return wrapper;
@@ -59,7 +69,7 @@ function flatten(nodes, acc = []) {
 
 const renderPinned=createPinned({$,state,el,safeUrl,shortcut,showModal,addPin});
 const renderTopSites=createFrequent({$,getTopSites:()=>topSites,el,safeUrl,shortcut});
-const renderBookmarks=createBookmarks({$,getBookmarkSites:()=>bookmarkSites,getBookmarkTree:()=>bookmarkTree,el,safeUrl,displayHost,favicon,pinButton});
+const renderBookmarks=createBookmarks({$,getBookmarkSites:()=>bookmarkSites,getBookmarkTree:()=>bookmarkTree,el,safeUrl,displayHost,siteIcon,pinButton});
 async function initialize(){renderPinned();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
 async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}

@@ -1,4 +1,4 @@
-export function createBookmarks({$,getBookmarkSites,getBookmarkTree,el,safeUrl,displayHost,favicon,pinButton}){
+export function createBookmarks({$,getBookmarkSites,getBookmarkTree,el,safeUrl,displayHost,siteIcon,pinButton}){
 function renderBookmarks(filter = '') {
   const root = $('#bookmarks'); root.replaceChildren();
   const matches = getBookmarkSites().filter(x => (x.title + ' ' + x.url).toLowerCase().includes(filter.toLowerCase())).slice(0, 30);
@@ -6,7 +6,7 @@ function renderBookmarks(filter = '') {
   if (!matches.length) root.append(el('p', 'empty', getBookmarkSites().length ? 'No matching bookmarks.' : 'No bookmarks found or permission unavailable.'));
   for (const site of matches) {
     const link = el('a', 'bookmark'); link.href = site.url; link.rel = 'noopener noreferrer';
-    const img = el('img', 'small-favicon'); img.alt = ''; img.src = favicon(site.url);
+    const img = siteIcon(site.url,'small-favicon');
     const labels = el('div', 'bookmark-labels');
     labels.append(el('span', '', site.title || displayHost(site.url)), el('small', '', displayHost(site.url)));
     link.append(img, labels);
