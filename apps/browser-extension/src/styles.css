@@ -376,3 +376,11 @@ footer{font-size:.72rem}
 #widget-editor .widget-editor-row.is-dragging{opacity:.55;border-color:#83b9f4;background:#263b52;box-shadow:0 6px 18px #080d1680}
 .widget-editor-list.is-sorting{cursor:grabbing}
 .widget-editor-list.is-sorting .widget-editor-row{will-change:transform}
+
+/* Native checkbox semantics, custom dashboard appearance. */
+#widget-editor .widget-editor-row input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:16px;height:16px;flex:0 0 16px;margin:0 6px 0 0;padding:0;border:1px solid #60758e;border-radius:4px;background:#111823;cursor:pointer;vertical-align:middle}
+#widget-editor .widget-editor-row input[type=checkbox]:checked{background:#83b9f4;border-color:#83b9f4}
+#widget-editor .widget-editor-row input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:2px solid #142337;border-bottom:2px solid #142337;transform:translateY(-1px) rotate(-45deg)}
+#widget-editor .widget-editor-row input[type=checkbox]:hover{border-color:#b4d7ff}
+#widget-editor .widget-editor-row input[type=checkbox]:focus-visible{outline:2px solid #b4d7ff;outline-offset:3px}
+@media(forced-colors:active){#widget-editor .widget-editor-row input[type=checkbox]{appearance:auto}}

@@ -136,7 +136,11 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
    const detach=button('Remove',()=>{current().widgets=current().widgets.filter(x=>x.id!==w.id);render();});detach.title='Remove from desktop; keep widget data';
    const top=make('div');top.className='editor-card-top';top.append(handle,label,up,down);const bottom=make('div');bottom.className='editor-card-bottom';bottom.append(target,detach);row.append(top,size,bottom);list.append(row);
   }
+  list.addEventListener('dragenter',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
   list.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
+  content.addEventListener('dragenter',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
+  content.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
+  content.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const next=dragOrder;drag=null;dragOrder=null;change(next);});
   list.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const next=dragOrder;drag=null;dragOrder=null;change(next);});
   if(!list.children.length)list.append(make('p','No widgets on this desktop.'));
   content.append(list);const catalogToggle=button(catalogOpen?'− Hide catalog':'+ Add widget ('+available.length+')',()=>{catalogOpen=!catalogOpen;render();editor.querySelector('.editor-catalog-toggle')?.focus();});catalogToggle.className='subtle editor-catalog-toggle';catalogToggle.setAttribute('aria-expanded',String(catalogOpen));content.append(catalogToggle);if(catalogOpen)content.append(catalog);editor.append(actions);content.scrollTop=scroll;
