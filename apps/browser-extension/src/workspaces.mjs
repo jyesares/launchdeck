@@ -4,10 +4,15 @@ export const MAX_DESKTOPS=20;
 export function normalizeWorkspaces(raw,legacyLayout){
  const pages=[],ids=new Set(),assigned=new Set();
  const layout=normalizeLayout(legacyLayout);
- const source=Array.isArray(raw)&&raw.length?raw:[
+ let source=Array.isArray(raw)&&raw.length?raw:[
  {id:'home',name:'Home',widgets:layout.filter(w=>!['notes','tasks'].includes(w.id))},
  {id:'workspace',name:'Workspace',widgets:layout.filter(w=>['notes','tasks'].includes(w.id))}
  ];
+ const oldIds=new Set(['pinned','frequent','bookmarks']);
+ const old=source.flatMap((p,pi)=>(Array.isArray(p?.widgets)?p.widgets:[]).map((w,wi)=>({w,pi,wi}))).filter(x=>oldIds.has(x.w?.id));
+ const existing=source.some(p=>p?.widgets?.some?.(w=>w?.id==='quick-access'));
+ const chosen=old.find(x=>!x.w.hidden)??old[0];
+ source=source.map((p,pi)=>({...p,widgets:(Array.isArray(p?.widgets)?p.widgets:[]).flatMap((w,wi)=>!oldIds.has(w?.id)?[w]:!existing&&chosen?.pi===pi&&chosen?.wi===wi?[{id:'quick-access',width:w.width,hidden:w.hidden}]:[])}));
  for(const page of source){
   if(pages.length>=MAX_DESKTOPS||!page||typeof page.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(page.id)||ids.has(page.id))continue;
   ids.add(page.id);

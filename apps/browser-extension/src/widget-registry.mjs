@@ -1,10 +1,8 @@
 import {createWidgetData} from './widget-data.mjs';
-import pinned from './widgets/pinned/widget.mjs';
-import frequent from './widgets/frequent/widget.mjs';
-import bookmarks from './widgets/bookmarks/widget.mjs';
+import quickAccess from './widgets/quick-access/widget.mjs';
 import notes from './widgets/notes/widget.mjs';
 import tasks from './widgets/tasks/widget.mjs';
-export const widgets=[pinned,frequent,bookmarks,notes,tasks];
+export const widgets=[quickAccess,notes,tasks];
 export function validateWidgets(definitions){
  const ids=new Set();
  for(const w of definitions){

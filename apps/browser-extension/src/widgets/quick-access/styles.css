@@ -1,0 +1,7 @@
+.quick-access{min-height:0;display:flex;flex-direction:column;gap:8px}
+#qa-tabs,#qa-path{display:flex;gap:6px;flex-wrap:wrap}
+#qa-path:empty{display:none}
+#qa-tabs button[aria-pressed=true]{background:#30465f;border-color:#83b9f4}
+#qa-items{overflow:auto;min-height:0;align-content:start;flex:1}
+#qa-items.qa-list{display:flex;flex-direction:column}
+.qa-folder{min-height:54px;text-align:left;overflow:hidden;text-overflow:ellipsis}

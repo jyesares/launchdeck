@@ -1,6 +1,4 @@
-import {createPinned} from './widgets/pinned/controller.mjs';
-import {createFrequent} from './widgets/frequent/controller.mjs';
-import {createBookmarks} from './widgets/bookmarks/controller.mjs';
+import {createQuickAccess} from './widgets/quick-access/controller.mjs';
 export function createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal}){
 let bookmarkSites=[],bookmarkTree=[],topSites=[];
 function siteIcon(url,className){
@@ -25,7 +23,7 @@ function addPin(site) {
   refreshPins();
 }
 function refreshPins() {
-  renderPinned(); renderTopSites(); renderBookmarks($('#bookmark-filter').value); persist();
+  render(); persist();
 }
 function pinButton(site) {
   const pinned = isPinned(site.url);
@@ -67,12 +65,10 @@ function flatten(nodes, acc = []) {
   return acc;
 }
 
-const renderPinned=createPinned({$,state,el,safeUrl,shortcut,showModal,addPin});
-const renderTopSites=createFrequent({$,getTopSites:()=>topSites,el,safeUrl,shortcut});
-const renderBookmarks=createBookmarks({$,getBookmarkSites:()=>bookmarkSites,getBookmarkTree:()=>bookmarkTree,el,safeUrl,displayHost,siteIcon,pinButton});
-async function initialize(){renderPinned();
-try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}renderTopSites();
-async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}renderBookmarks($('#bookmark-filter').value);}
+const render=createQuickAccess({$,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree});
+async function initialize(){render();
+try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}render();
+async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}render();}
 await refreshBookmarks();
 chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
