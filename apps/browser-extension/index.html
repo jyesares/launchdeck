@@ -10,12 +10,12 @@
 </head>
 <body>
 <main class="shell">
-  <header class="topbar"><div><h1>LaunchDeck <span class="version">0.1</span></h1></div><div class="topright"><button id="edit-layout" class="subtle" type="button" aria-pressed="false">Customize</button><span id="storage-status" class="status">Local-first</span><span id="clock" class="clock"></span></div></header>
-  <section class="hero" aria-label="Search and launch">
+  <header class="topbar"><div><h1>LaunchDeck <span class="version">0.1</span></h1></div><div class="topright"><span id="storage-status" class="status">Local-first</span><span id="clock" class="clock"></span></div></header>
+  <div class="launch-strip"><div id="desktop-slot"></div><section class="hero" aria-label="Search and launch">
     <div class="launcher-field"><form id="search-form" class="search-form"><label class="sr-only" for="search-input">Search</label><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span><input id="search-input" tabindex="1" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" autofocus placeholder="Search or type an alias…" required><button class="primary" type="submit">Go ↗</button></form>
     <div id="suggestions" role="listbox" aria-label="Launcher suggestions" hidden></div></div>
-    <div class="engine-row"><div id="engines" class="engines"></div><button id="manage-engines" class="subtle" type="button">Manage actions</button></div><div id="search-hint" class="hint" aria-live="polite"></div>
-  </section>
+    <div class="engine-row"><div id="engines" class="engines"></div></div><div id="search-hint" class="hint" aria-live="polite"></div>
+  </section><div class="launch-tools"><button id="edit-layout" class="subtle" type="button" aria-pressed="false">Customize</button><button id="manage-engines" class="subtle" type="button">Manage actions</button></div></div>
   <div id="widget-editor" hidden></div>
   <div id="widget-grid" class="widget-grid"></div>
   <footer>LaunchDeck · <a href="https://github.com/jyesares/launchdeck" target="_blank" rel="noopener noreferrer">Source code ↗</a></footer>

@@ -7,7 +7,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
  const pages=()=>draft??getWorkspaces();
  const current=()=>pages().find(p=>p.id===page)??pages()[0];
  const nav=document.createElement('nav');nav.setAttribute('aria-label','Desktops');nav.className='desktop-nav';
- document.querySelector('.topright').prepend(nav);
+ document.querySelector('#desktop-slot').append(nav);
  const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const button=(text,fn)=>{const b=make('button',text);b.type='button';b.className='subtle';b.addEventListener('click',fn);return b;};
  function apply(layout){
@@ -24,11 +24,40 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
 
  }
  function change(next,focusId,action){current().widgets=next;render();if(focusId)editor.querySelector('[data-id="'+focusId+'"] [data-action="'+action+'"]')?.focus();}
+ function switchPage(index,focus){
+  const all=pages(),old=all.findIndex(p=>p.id===page);
+  if(index===old)return;
+  page=all[index].id;render();
+  nav.querySelector('[data-nav="'+focus+'"]')?.focus();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   grid.getAnimations().forEach(a=>a.cancel());
+   grid.animate([{opacity:.35,transform:'translateX('+(index>old?12:-12)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});
+  }
+ }
+ function overview(){
+  const dialog=make('dialog');dialog.className='desktop-overview';
+  const heading=make('div');heading.className='overview-heading';heading.append(make('h2','Your desktops'),button('Close',()=>dialog.close()));dialog.append(heading);
+  const cards=make('div');cards.className='overview-grid';
+  for(const [i,p] of pages().entries()){
+   const card=button('',()=>{dialog.close();switchPage(i,'overview');});card.className='desktop-card';card.setAttribute('aria-pressed',String(p.id===page));
+   const preview=make('div');preview.className='desktop-preview';
+   for(const w of p.widgets.filter(w=>!w.hidden)){const tile=make('span',widgets.find(x=>x.id===w.id)?.label||w.id);tile.style.gridColumn='span '+w.width;preview.append(tile);}
+   if(!preview.children.length){const empty=make('span','Empty');empty.style.gridColumn='1 / -1';preview.append(empty);}
+   card.append(preview,make('span',p.name));cards.append(card);
+  }
+  dialog.append(cards);dialog.addEventListener('close',()=>{dialog.remove();nav.querySelector('[data-nav="overview"]')?.focus();});document.body.append(dialog);dialog.showModal();
+ }
  function render(){
   page=current().id;
   apply(current().widgets);
   nav.replaceChildren();
-  for(const p of pages()){const b=button(p.name,()=>{page=p.id;render();});b.setAttribute('aria-pressed',String(page===p.id));b.classList.toggle('active',page===p.id);nav.append(b);}
+  const all=pages(),index=all.findIndex(p=>p.id===page);
+  const line=make('div');line.className='desktop-carousel';
+  const prev=button('‹',()=>switchPage((index+all.length-1)%all.length,'prev')),next=button('›',()=>switchPage((index+1)%all.length,'next'));
+  prev.dataset.nav='prev';next.dataset.nav='next';prev.setAttribute('aria-label','Previous desktop');next.setAttribute('aria-label','Next desktop');prev.disabled=next.disabled=all.length===1;
+  const label=make('div');label.className='desktop-current';const count=make('small',(index+1)+' / '+all.length);const title=make('strong',current().name);title.className='desktop-name';title.title=current().name;label.append(count,title);line.append(prev,label,next);
+  const dots=make('div');dots.className='desktop-dots';dots.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(5,all.length);i++){const dot=make('span');dot.classList.toggle('active',i===Math.min(index,4));dots.append(dot);}
+  const browse=button('▦ All desktops',overview);browse.dataset.nav='overview';nav.append(line,dots,browse);
   editor.hidden=!draft;toggle.setAttribute('aria-pressed',String(!!draft));toggle.textContent=draft?'Cancel customization':'Customize';
   editor.replaceChildren();if(!draft)return;
   const heading=make('div');heading.className='widget-editor-heading';heading.append(make('strong','Customize dashboard'),make('span','Drag rows to reorder, or use the arrow buttons. Changes are saved only with Done.'));
@@ -36,7 +65,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   actions.append(button('Cancel',close),button('Done',()=>{const next=draft;draft=null;saveWorkspaces(next);render();toggle.focus();}));heading.append(actions);editor.append(heading);
   const controls=make('div');controls.className='widget-editor-actions';
   const name=make('input');name.value=current().name;name.maxLength=40;name.setAttribute('aria-label','Desktop name');
-  name.oninput=()=>{current().name=name.value.trim()||'Desktop';const active=nav.querySelector('[aria-pressed="true"]');if(active)active.textContent=current().name;};
+  name.oninput=()=>{current().name=name.value.trim()||'Desktop';const active=nav.querySelector('.desktop-name');if(active){active.textContent=current().name;active.title=current().name;}};
   const add=button('New desktop',()=>{if(draft.length>=MAX_DESKTOPS)return;page=crypto.randomUUID();draft.push({id:page,name:'Desktop '+(draft.length+1),widgets:[]});render();});add.disabled=draft.length>=MAX_DESKTOPS;
   const reorder=delta=>{const i=draft.findIndex(p=>p.id===page);if(!draft[i+delta])return;[draft[i],draft[i+delta]]=[draft[i+delta],draft[i]];render();};
   const left=button('← Desktop',()=>reorder(-1)),right=button('Desktop →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
