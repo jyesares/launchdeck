@@ -114,7 +114,8 @@ function updateHint(){
     row.append(kind,el('span','suggestion-title',item.title),el('span','suggestion-detail',item.detail));
     if(['pinned','bookmark','frequent','url'].includes(item.kind)&&item.url){
       const pin=links.pinButton({url:item.url,title:item.kind==='url'?displayHost(item.url):item.title},()=>{ $('#search-input').focus({preventScroll:true});updateHint(); });
-      pin.tabIndex=-1;row.append(pin);
+      const bookmark=links.bookmarkButton({url:item.url,title:item.kind==='url'?displayHost(item.url):item.title},()=>{$('#search-input').focus({preventScroll:true});updateHint();});
+      bookmark.tabIndex=-1;pin.tabIndex=-1;row.append(bookmark,pin);
     }
     row.addEventListener('pointerdown',e=>e.preventDefault());
     row.addEventListener('click',()=>launch(item));root.append(row);

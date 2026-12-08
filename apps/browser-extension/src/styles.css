@@ -429,3 +429,9 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 .suggestion{grid-template-columns:104px minmax(0,1fr) minmax(0,.8fr) 30px}
 .suggestion .pin-toggle{position:static;opacity:1;justify-self:end;width:28px;height:28px;flex:none}
 .suggestion .pin-toggle.is-pinned{color:#f5c46b}
+
+.suggestion{grid-template-columns:104px minmax(0,1fr) minmax(0,.8fr) 28px 28px}
+.bookmark-toggle{display:grid;place-items:center;width:28px;height:28px;padding:4px;color:#91a6b8;background:transparent;border:0;border-radius:6px;flex:none;cursor:pointer}
+.bookmark-toggle svg{width:17px;height:17px}.bookmark-toggle.is-bookmarked{color:#b5a2f5}.bookmark-toggle.is-bookmarked svg{fill:currentColor;fill-opacity:.22}.bookmark-toggle:hover{background:#30465f}
+.shortcut .bookmark-toggle{margin-left:auto}.shortcut .shortcut-link{min-width:0;flex:1}
+.bookmark-editor{width:min(480px,92vw);max-height:85vh;overflow:auto}.bookmark-editor form{display:grid;gap:12px}.bookmark-editor select{width:100%;background:#141c28;color:#e5edf7;border:1px solid #506580;border-radius:8px;padding:9px}.bookmark-editor .native-footer{display:flex;gap:8px;justify-content:flex-end}

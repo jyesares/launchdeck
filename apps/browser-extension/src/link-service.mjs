@@ -1,3 +1,4 @@
+import {createBookmarkEditor,matchingBookmarks} from './bookmark-editor.mjs';
 import {createQuickAccess} from './widgets/quick-access/controller.mjs';
 export function createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal}){
 let bookmarkSites=[],bookmarkTree=[],topSites=[];
@@ -51,12 +52,19 @@ function pinButton(site,onChange=()=>{}) {
   });
   return button;
 }
+const editBookmark=createBookmarkEditor({api:chrome.bookmarks,el,getTree:()=>bookmarkTree,refresh:refreshBookmarks});
+function bookmarkButton(site,onDone=()=>{}){
+ const saved=matchingBookmarks(bookmarkTree,site.url).length>0;
+ const b=el('button','bookmark-toggle'+(saved?' is-bookmarked':''));b.type='button';b.title=saved?'Manage bookmark':'Save bookmark';b.setAttribute('aria-label',b.title);
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+ b.onclick=e=>{e.stopPropagation();editBookmark(site,onDone);};return b;
+}
 function shortcut(site) {
   const wrapper = el('div', 'shortcut');
   const a = el('a', 'shortcut-link'); a.href = site.url; a.title = site.title || site.url; a.rel = 'noopener noreferrer';
   const image = siteIcon(site.url,'favicon');
   a.append(image, el('span', 'shortcut-title', site.title || displayHost(site.url))); wrapper.append(a);
-  wrapper.append(pinButton(site));
+  wrapper.append(bookmarkButton(site),pinButton(site));
   return wrapper;
 }
 function flatten(nodes, acc = []) {
@@ -68,9 +76,9 @@ function flatten(nodes, acc = []) {
 }
 
 const render=createQuickAccess({$,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree});
+async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}render();}
 async function initialize(){render();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}render();
-async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}render();}
 await refreshBookmarks();
 chrome.bookmarks?.onCreated?.addListener(refreshBookmarks);
 chrome.bookmarks?.onRemoved?.addListener(refreshBookmarks);
@@ -78,5 +86,5 @@ chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
 chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
 }
-return {initialize,pinButton,get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
+return {initialize,pinButton,bookmarkButton,get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
 }
