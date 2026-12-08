@@ -1,4 +1,5 @@
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
+import {palette,normalizeColor,resultAppearance} from './launcher-appearance.mjs';
 import {createLinkService} from './link-service.mjs';
 import {mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
@@ -105,7 +106,12 @@ function updateHint(){
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
   for(const [i,item] of suggestions.entries()){
     const row=el('div','suggestion');row.id='suggestion-'+i;row.setAttribute('role','option');
-    row.append(el('span','suggestion-kind',item.kind),el('span','suggestion-title',item.title),el('span','suggestion-detail',item.detail));
+    const [label,color,icon]=resultAppearance(item,state.actions);
+    const kind=el('span','suggestion-kind'),symbol=el('span','suggestion-symbol');
+    const paths={pin:'M16 3l5 5-4 1-3 6-2 2-5-5 2-2 6-3z M9 15l-6 6',bookmark:'M6 3h12v18l-6-4-6 4z',history:'M3 12a9 9 0 1 1 3 7 M3 5v7h7 M12 7v5l3 2',search:'M15 15l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',globe:'M3 12h18 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 3c-5 5-5 13 0 18 M12 3c5 5 5 13 0 18',app:'M4 4h16v16H4z M4 9h16'};
+    symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon]+'"/></svg>';
+    symbol.setAttribute('aria-hidden','true');kind.style.setProperty('--result-accent',color);kind.append(symbol,el('span','',label));
+    row.append(kind,el('span','suggestion-title',item.title),el('span','suggestion-detail',item.detail));
     row.addEventListener('pointerdown',e=>e.preventDefault());
     row.addEventListener('click',()=>launch(item));root.append(row);
   }
@@ -140,6 +146,13 @@ function showModal(title, inputFields, save, nested=false) {
   const root = get('modal-fields'); root.replaceChildren();
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
+    if(field.key==='color'){
+      const swatches=el('div','action-swatches'),picker=el('input');picker.type='color';picker.name=field.key;picker.value=normalizeColor(field.value);picker.setAttribute('aria-label','Custom accent color');
+      const preview=el('div','action-color-preview','Search · Example query');
+      const refresh=()=>{preview.style.color=picker.value;for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.dataset.color===picker.value));};
+      for(const color of palette){const b=el('button','action-swatch');b.type='button';b.dataset.color=color;b.style.background=color;b.setAttribute('aria-label',color);b.onclick=()=>{picker.value=color;refresh();};swatches.append(b);}
+      picker.addEventListener('input',refresh);label.append(swatches,picker,preview);root.append(label);refresh();continue;
+    }
     if(field.options){
       const group=el('fieldset','pattern-group');
       group.append(el('legend','',field.label));
@@ -168,11 +181,12 @@ function editAction(existing = null, defaults = {}, onSaved = ()=>{}) {
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Aliases (comma separated)',value:existing?.alias ?? defaults.alias,placeholder:'youtube, yt'},
     {key:'template',label:'URL template (%s)',value:existing?.template ?? defaults.template,placeholder:'https://example.com/search?q=%s'},
+    {key:'color',label:'Accent color',value:existing?.color ?? defaults.color},
     {key:'pattern',label:'Automatic suggestions',value:existing?.pattern ?? defaults.pattern,optional:true,options:[['','Alias only','Explicit alias · e.g. emp Juan García'],['always','Always suggest','Suggest for any search text'],['number','Numbers','Suggest for 12345'],['ticket','Ticket IDs','Suggest for ABC-123']],help:'The alias always accepts any text.'}
   ], data => {
     const error = validateAction(data, existing?.id); if (error) return error;
     if(!['','always','number','ticket'].includes(data.pattern.trim()))return 'Choose a valid suggestion pattern.';
-    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:parseAliases(data.alias).join(', '),template:data.template.trim(),pattern:data.pattern.trim()};
+    const updated = {id:existing?.id || id(),name:data.name.trim(),alias:parseAliases(data.alias).join(', '),template:data.template.trim(),pattern:data.pattern.trim(),color:normalizeColor(data.color)};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist(); onSaved();
   }, true);
