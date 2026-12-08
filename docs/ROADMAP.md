@@ -14,6 +14,7 @@ CI/CD remains intentionally out of scope.
 | 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Merged |
 | 8 | Cross-platform sync and native-agent retirement | Merged |
 | 9 | Dynamic desktops, widget architecture, UX/UI and accessibility | In progress |
+| 9.1 | Internationalization (i18n) and language preferences | Planned |
 | 10 | Public distribution | Planned |
 
 ## Phase 7 closure
@@ -43,6 +44,16 @@ Owner confirmed 33/33 JavaScript regression tests and Opera URI manager validati
 Dynamic named desktops: create, rename, reorder and delete pages; move widgets between pages; allow all widgets on one page or distribute them across multiple pages. Preserve existing Home and Workspace layouts and content on migration. Introduce a widget registry for future widget types, keep the launcher shared, and preserve compact desktop layout. Improve accessibility, icons and visual polish.
 
 Owner confirmed all 12 dynamic desktop manual checks in Opera, including migration, create/rename/reorder/delete, widget moves, resize, detach and re-add without data loss, cancel, persistence and shared launcher. Owner also confirmed 41/41 automated tests passing via npm test.
+
+## Phase 9.1 internationalization
+
+- Implement local translation catalogs with English fallback and Spanish as the second supported language.
+- Default to the browser language when supported; provide an explicit language selector in general settings.
+- Apply language changes immediately without reloading or losing unsaved input; synchronize the explicit preference using existing extension storage.
+- Translate core UI, dialogs, validation messages, accessibility labels, empty states and built-in widgets; provide a translation contract for contributed widgets and update the widget generator.
+- Preserve user-authored names, aliases, notes, tasks, bookmarks and URLs. Use locale-aware formatting for dates, times and pluralization.
+- Keep browser manifest/store localization separate from runtime language selection. No external translation services, new dependencies or CI/CD.
+- Test locale resolution, fallback, missing keys, persistence and switching; manually validate both languages in Opera and Chrome before public distribution.
 
 ## Remaining cross-cutting work
 
