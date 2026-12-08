@@ -1,4 +1,5 @@
-export function notesLauncher({state,persist,id,reveal,root}){
+import {mountNoteEditor,bindNoteEditor} from './editor.mjs';
+export function notesLauncher({state,persist,id,reveal,root,getStorageMode}){
  return {label:'Note',color:'#79d9a8',search(query){
   const q=query.trim().toLowerCase();if(!q)return [];
   return state.notes.filter(n=>!n.archived&&!n.deletedAt&&(n.title+' '+n.body+' '+(n.tags||[]).join(' ')).toLowerCase().includes(q)).map(n=>({id:n.id,title:n.title||'Untitled',detail:n.body.slice(0,120),score:n.title.toLowerCase().includes(q)?125:95}));
@@ -8,11 +9,13 @@ export function notesLauncher({state,persist,id,reveal,root}){
   const dialog=document.createElement('dialog');dialog.className='notes-explorer';
   dialog.setAttribute('aria-label','Edit note');
   const heading=document.createElement('h2');heading.textContent='Edit note';
-  const title=document.createElement('input');title.value=note.title;title.setAttribute('aria-label','Note title');
-  const body=document.createElement('textarea');body.value=note.body;body.setAttribute('aria-label','Note content');
+  const host=mountNoteEditor(document.createElement('div'));
+  const editor=bindNoteEditor(host,{getNote:()=>note,persist,getStorageMode});
   const close=document.createElement('button');close.textContent='Close';close.className='subtle';close.type='button';close.onclick=()=>dialog.close();
-  const save=()=>{note.title=title.value;note.body=body.value;persist();};
-  title.oninput=body.oninput=save;dialog.addEventListener('close',()=>{save();dialog.remove();root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));});
-  const footer=document.createElement('div');footer.className='notes-explorer-footer';const status=document.createElement('span');status.className='muted';status.textContent='Autosave';footer.append(status,close);dialog.append(heading,title,body,footer);document.body.append(dialog);dialog.showModal();body.focus();
+  const footer=document.createElement('div');footer.className='notes-explorer-footer';footer.append(close);
+  const flush=()=>editor.flush();
+  window.addEventListener('pagehide',flush);
+  dialog.addEventListener('close',()=>{flush();window.removeEventListener('pagehide',flush);dialog.remove();root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));});
+  dialog.append(heading,host,footer);document.body.append(dialog);editor.render();dialog.showModal();editor.focus();
  }};
 }
