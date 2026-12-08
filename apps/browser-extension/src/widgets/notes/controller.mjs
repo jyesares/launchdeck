@@ -11,11 +11,13 @@ function renderNoteTabs() {
     root.append(button);
   }
 }
+function count(){const body=activeNote()?.body||'';$('#note-count').textContent=body.trim()?body.trim().split(/\s+/).length+' words':'';}
 function renderNotes() {
   const note=activeNote(); renderNoteTabs();
   $('#note-title').value=note?.title || '';
   $('#note').value=note?.body || '';
   for(const selector of ['#note-title','#note','#delete-note']) $(selector).disabled=!note;
+  count();$('#note-status').textContent=note?'Autosave':'';
   $('#note').placeholder=note?'Capture a thought…':'Create a note to get started.';
 }
 function scheduleNoteSave() {
@@ -31,6 +33,6 @@ $('#delete-note').addEventListener('click',()=>{
   const index=state.notes.indexOf(note);state.notes.splice(index,1);activeNoteId=state.notes[Math.min(index,state.notes.length-1)]?.id;renderNotes();persist();
 });
 $('#note-title').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.title=$('#note-title').value;renderNoteTabs();scheduleNoteSave();});
-$('#note').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.body=$('#note').value;scheduleNoteSave();});
+$('#note').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.body=$('#note').value;count();scheduleNoteSave();});
 renderNotes();
 }
