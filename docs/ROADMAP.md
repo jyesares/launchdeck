@@ -45,6 +45,10 @@ Dynamic named desktops: create, rename, reorder and delete pages; move widgets b
 
 Owner confirmed all 12 dynamic desktop manual checks in Opera, including migration, create/rename/reorder/delete, widget moves, resize, detach and re-add without data loss, cancel, persistence and shared launcher. Owner also confirmed 41/41 automated tests passing via npm test.
 
+### Quick Access consolidation
+
+Replace the three link widgets with a single Quick Access widget. Keep the universal launcher as the only search input. Preserve pinned records and browser-owned bookmarks; frequent sites remain browser-derived. Migrate legacy placements deterministically to the first visible link widget's desktop (or first assigned if all are hidden), preserving unrelated widgets and desktops. Do not automatically assign Quick Access if all three old widgets were detached. Add inline folder navigation, grid/list views, folder shortcuts and launcher folder results. Validate migration, keyboard navigation, storage and cross-device behavior before removing legacy UI. Native bookmark mutations must be explicit; pin ordering must not silently reorder browser bookmarks.
+
 ## Phase 9.1 internationalization
 
 - Implement local translation catalogs with English fallback and Spanish as the second supported language.
