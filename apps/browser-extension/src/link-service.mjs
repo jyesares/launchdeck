@@ -75,7 +75,16 @@ function flatten(nodes, acc = []) {
   return acc;
 }
 
-const render=createQuickAccess({$,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree});
+async function moveBookmark(sourceId,targetId,where){
+ const [source]=await chrome.bookmarks.get(sourceId),[target]=await chrome.bookmarks.get(targetId);
+ if(!source||!target||source.unmodifiable||target.unmodifiable||source.parentId==='0'||sourceId===targetId)throw Error('This bookmark cannot be moved.');
+ const parentId=where==='folder'?target.id:target.parentId;
+ if(!parentId||parentId==='0'||(where==='folder'&&target.url))throw Error('Choose a writable bookmark folder.');
+ let cursor=parentId;while(cursor&&cursor!=='0'){if(cursor===sourceId)throw Error('Cannot move a folder inside itself.');const [parent]=await chrome.bookmarks.get(cursor);if(!parent||parent.unmodifiable)throw Error('Folder is not writable.');cursor=parent.parentId;}
+ const destination={parentId};if(where!=='folder'){let index=target.index+(where==='after'?1:0);if(source.parentId===parentId&&source.index<index)index--;destination.index=index;}
+ await chrome.bookmarks.move(sourceId,destination);await refreshBookmarks();
+}
+const render=createQuickAccess({$,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree,persist,moveBookmark});
 async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}render();}
 async function initialize(){render();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}render();
