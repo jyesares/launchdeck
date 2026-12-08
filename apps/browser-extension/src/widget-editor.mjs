@@ -138,4 +138,5 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
  toggle.addEventListener('click',()=>{if(draft)close();else{draft=normalizeWorkspaces(getWorkspaces());render();}});
  editor.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
  render();
+ return {revealWidget(id){const index=pages().findIndex(p=>p.widgets.some(w=>w.id===id&&!w.hidden));if(index<0)return false;switchPage(index);return true;}};
 }

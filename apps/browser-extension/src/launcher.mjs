@@ -45,7 +45,7 @@ export function approvedLaunch(app,url){
  try{return expandExternal(app.url,decodeURIComponent(url.slice(prefix.length)))===url;}catch{return false;}
 }
 import {preferenceBoost} from './launcher-preferences.mjs';
-export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},protocolApps=[],history=[],queryHash='',now=Date.now()}={}) {
+export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],folders=[],topSites=[],usage={},protocolApps=[],history=[],queryHash='',now=Date.now()}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
   const explicit=split&&actions.find(a=>parseAliases(a.alias).includes(split[1].toLowerCase()));
@@ -73,6 +73,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
     }
   }
   results.push(...matchedSites.values());
+  for(const f of folders){if((f.title+' '+f.detail).toLowerCase().includes(lower))results.push({kind:'folder',id:'folder:'+f.id,folderId:f.id,title:f.title,detail:f.detail,score:105+(f.title.toLowerCase().startsWith(lower)?19:0)});}
   for(const a of actions){
     const prefix=lower.replace(/^@/,'');
     const aliases=parseAliases(a.alias);const match=aliases.find(x=>x===prefix)||aliases.find(x=>x.startsWith(prefix));
@@ -85,5 +86,5 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   for(const a of actions)if(a!==preferred&&a.pattern==='always')search(a,q,39);
   const rank=r=>r.score+Math.min(20,usage[r.id]||0)+preferenceBoost(r,history,queryHash,now);
   results.sort((a,b)=>rank(b)-rank(a));
-  const seen=new Set();return results.filter(r=>{const key=r.url||r.fill;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
+  const seen=new Set();return results.filter(r=>{const key=r.url||r.fill||r.id;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
 }

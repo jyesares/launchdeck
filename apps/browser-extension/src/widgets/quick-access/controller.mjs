@@ -80,5 +80,6 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
  // Only explicit tile/folder targets actually commit a move.
  const panel=items.closest('.library');
  view.onclick=e=>{const b=e.target.closest('button[data-view]');if(!b)return;list=b.dataset.view==='list';chrome.storage.local.set({[preferenceKey]:list?'list':'grid'}).catch(console.warn);render(1);};
+ render.openFolder=next=>{collection='Bookmarks';navigate(next);};
  return render;
 }

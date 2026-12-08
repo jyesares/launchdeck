@@ -1,4 +1,5 @@
 import {createBookmarkEditor,matchingBookmarks} from './bookmark-editor.mjs';
+import libraryWidget from './widgets/quick-access/widget.mjs';
 import {createQuickAccess} from './widgets/quick-access/controller.mjs';
 export function createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal}){
 let bookmarkSites=[],bookmarkTree=[],topSites=[];
@@ -84,7 +85,14 @@ async function moveBookmark(sourceId,targetId,where){
  const destination={parentId};if(where!=='folder'){let index=target.index+(where==='after'?1:0);if(source.parentId===parentId&&source.index<index)index--;destination.index=index;}
  await chrome.bookmarks.move(sourceId,destination);await refreshBookmarks();
 }
-const render=createQuickAccess({$,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree,persist,moveBookmark});
+const controllers=new Set();
+function makeController(select){return createQuickAccess({$:select,state,el,safeUrl,shortcut,showModal,addPin,getTopSites:()=>topSites,getBookmarkTree:()=>bookmarkTree,persist,moveBookmark});}
+const library=makeController($);controllers.add(library);
+function render(){for(const controller of controllers)controller();}
+function bookmarkFolders(){const result=[];function visit(nodes,path=[],names=[]){for(const n of nodes){if(n.url)continue;const title=n.title||'Folder',next=[...path,n.id],labels=[...names,title];result.push({id:n.id,title,detail:labels.join(' › '),path:next});visit(n.children||[],next,labels);}}visit(bookmarkTree.flatMap(n=>n.children||[]));return result;}
+function openFolder(id,reveal){const folder=bookmarkFolders().find(f=>f.id===id);if(!folder)return;if(reveal()){library.openFolder(folder.path);return;}
+ const dialog=el('dialog','library-explorer'),header=el('div','section-heading inline'),close=el('button','subtle','Close'),root=el('div','library-explorer-content');close.type='button';close.onclick=()=>dialog.close();header.append(el('h2','','Bookmark explorer'),close);dialog.append(header,root);libraryWidget.mount(root);root.querySelector('[data-widget]').removeAttribute('data-widget');const parts=new Map([...root.querySelectorAll('[id]')].map(n=>['#'+n.id,n]));for(const n of parts.values()){n.classList.add(n.id);n.removeAttribute('id');}const controller=makeController(selector=>parts.get(selector));controllers.add(controller);dialog.addEventListener('close',()=>{controllers.delete(controller);dialog.remove();},{once:true});document.body.append(dialog);dialog.showModal();controller.openFolder(folder.path);
+}
 async function refreshBookmarks(){try{bookmarkTree=await chrome.bookmarks.getTree();bookmarkSites=flatten(bookmarkTree);}catch(e){console.warn('Bookmarks unavailable',e);}render();}
 async function initialize(){render();
 try{topSites=await chrome.topSites.get();}catch(e){console.warn('Top sites unavailable',e);}render();
@@ -95,5 +103,5 @@ chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
 chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
 }
-return {initialize,pinButton,bookmarkButton,get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
+return {initialize,pinButton,bookmarkButton,openFolder,get bookmarkFolders(){return bookmarkFolders();},get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
 }
