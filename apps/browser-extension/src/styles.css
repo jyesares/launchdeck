@@ -358,3 +358,15 @@ footer{font-size:.72rem}
 .editor-order-label{display:flex;justify-content:space-between;align-items:center;color:#a8b7c9;font-size:.78rem;margin-top:5px}
 .editor-button-row button:disabled{opacity:.35;cursor:default}
 .editor-desktop .editor-button-row:last-child{margin-top:5px;padding-top:8px;border-top:1px solid #29384a}
+
+.editor-card-bottom{justify-content:space-between}
+.editor-card-bottom button:first-child{flex:1;text-align:left}
+.editor-card-bottom button:last-child{color:#d9a5a5}
+.editor-catalog p{margin:0;color:#a8b7c9;font-size:.8rem;line-height:1.5;padding:10px;border:1px dashed #40526b;border-radius:8px}
+.widget-destination{width:min(360px,90vw);max-height:80dvh;overflow:auto;background:#192332;color:#e7edf7;border:1px solid #40526b;border-radius:14px;padding:18px}
+.widget-destination::backdrop{background:#080d16bb}
+.widget-destination h2{font-size:1.1rem;margin:0 0 8px}
+.widget-destination p{color:#a8b7c9;font-size:.85rem}
+.destination-list{display:grid;gap:7px;margin:14px 0}
+.destination-list button{text-align:left;overflow-wrap:anywhere;white-space:normal;padding:10px}
+.destination-list button:hover{background:#30465f}
