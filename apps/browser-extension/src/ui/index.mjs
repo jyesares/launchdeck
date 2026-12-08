@@ -8,3 +8,5 @@ export function createViewSelector({value='grid',onChange}={}){
 export function setViewSelector(root,value){for(const button of root.querySelectorAll('button[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===value));}
 
 export {createColorPicker} from './color-picker.mjs';
+
+export {iconMarkup} from './icons.mjs';
