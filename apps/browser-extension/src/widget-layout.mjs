@@ -2,7 +2,12 @@ import {widgets} from './widget-registry.mjs';
 export {widgets};
 export function normalizeLayout(raw){
  const result=[],seen=new Set();
- for(const item of Array.isArray(raw)?raw:[]){
+ const source=Array.isArray(raw)?raw:[];
+ const oldIds=new Set(['pinned','frequent','bookmarks']);
+ const old=source.filter(w=>oldIds.has(w?.id));
+ const chosen=old.find(w=>!w.hidden)??old[0];
+ const existing=source.some(w=>w?.id==='quick-access');
+ for(const item of source.flatMap(w=>!oldIds.has(w?.id)?[w]:!existing&&w===chosen?[{...w,id:'quick-access'}]:[])){
   const def=widgets.find(w=>w.id===item?.id);
   if(!def||seen.has(def.id))continue;
   seen.add(def.id);result.push({id:def.id,width:[1,2,3].includes(item.width)?item.width:def.width,hidden:item.hidden===true});
