@@ -35,7 +35,15 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
   });
  }
  function bindTile(node,n){node.dataset.libraryId=n.id||'';if(collection==='Frequent'||!n.id||n.unmodifiable)return;bindDrop(node,n);if(collection==='Bookmarks'&&n.parentId==='0')return;node.draggable=true;for(const a of node.querySelectorAll('a,img'))a.draggable=false;
- node.addEventListener('dragstart',e=>{if(busy||e.target.closest('button')&&e.target!==node){e.preventDefault();return;}drag={id:n.id,collection};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','library:'+n.id);e.dataTransfer.setDragImage(node,Math.min(24,node.offsetWidth/2),Math.min(20,node.offsetHeight/2));node.classList.add('library-dragging');document.querySelector('.library')?.classList.add('is-sorting');});node.addEventListener('dragend',()=>{if(drag){clearDrag();render();}});}
+ node.addEventListener('dragstart',e=>{if(busy||e.target.closest('button')&&e.target!==node){e.preventDefault();return;}drag={id:n.id,collection};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','library:'+n.id);// Chromium fades large native drag snapshots near their outer edges.
+ // Explicitly reproduce that alpha falloff for smaller Library tiles.
+ const rect=node.getBoundingClientRect(),ghost=node.cloneNode(true);
+ ghost.removeAttribute('id');ghost.removeAttribute('draggable');
+ for(const child of ghost.querySelectorAll('[id]'))child.removeAttribute('id');
+ Object.assign(ghost.style,{position:'fixed',left:'0px',top:'0px',width:rect.width+'px',height:rect.height+'px',margin:'0',pointerEvents:'none',zIndex:'2147483647',transform:'none',maskImage:'linear-gradient(to right, black 0%, black 25%, transparent 100%), linear-gradient(to bottom, black 0%, black 25%, transparent 100%)',maskComposite:'intersect'});
+ items.append(ghost);
+ e.dataTransfer.setDragImage(ghost,Math.min(24,rect.width/2),Math.min(20,rect.height/2));
+ requestAnimationFrame(()=>ghost.remove());node.classList.add('library-dragging');document.querySelector('.library')?.classList.add('is-sorting');});node.addEventListener('dragend',()=>{if(drag){clearDrag();render();}});}
  function render(direction=0){
   tabs.replaceChildren();crumb.replaceChildren();items.replaceChildren();tree.replaceChildren();
   for(const name of ['Pinned','Frequent','Bookmarks']){
