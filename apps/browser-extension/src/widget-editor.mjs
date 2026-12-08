@@ -1,4 +1,3 @@
-import {dragPreview} from './drag-preview.mjs';
 import {widgets} from './widget-layout.mjs';
 import {normalizeWorkspaces,moveToDesktop,deleteDesktop,availableWidgets,MAX_DESKTOPS} from './workspaces.mjs';
 export function mountWidgets({getWorkspaces,saveWorkspaces}){
@@ -109,7 +108,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
    const handle=make('span','⠿');handle.className='widget-drag';handle.draggable=true;handle.title='Drag to reorder';
    handle.addEventListener('dragstart',e=>{
     drag=w.id;dragOrder=[...current().widgets];e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';
-    dragPreview(e,row,widgets.find(x=>x.id===w.id)?.label||w.id);
+    e.dataTransfer.setDragImage(row,Math.min(24,row.offsetWidth/2),Math.min(20,row.offsetHeight/2));
     row.classList.add('is-dragging');list.classList.add('is-sorting');
    });
    handle.addEventListener('dragend',()=>{if(!drag)return;drag=null;dragOrder=null;render();});
