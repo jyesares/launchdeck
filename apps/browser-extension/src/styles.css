@@ -370,3 +370,9 @@ footer{font-size:.72rem}
 .destination-list{display:grid;gap:7px;margin:14px 0}
 .destination-list button{text-align:left;overflow-wrap:anywhere;white-space:normal;padding:10px}
 .destination-list button:hover{background:#30465f}
+
+.widget-drag{cursor:grab;user-select:none;touch-action:none;padding:5px}
+.widget-drag:active{cursor:grabbing}
+#widget-editor .widget-editor-row.is-dragging{opacity:.55;border-color:#83b9f4;background:#263b52;box-shadow:0 6px 18px #080d1680}
+.widget-editor-list.is-sorting{cursor:grabbing}
+.widget-editor-list.is-sorting .widget-editor-row{will-change:transform}
