@@ -268,3 +268,26 @@ footer { margin-top: 0; }
 footer{font-size:.72rem}
 @media(max-width:940px){.topbar{flex-wrap:wrap}.topright{flex-wrap:wrap}}
 @media(max-width:620px){.shell{padding:12px}.topright{flex-direction:row;align-items:center;justify-content:flex-start}.topbar{align-items:center}.hero{padding:10px}}
+
+/* UX: distinguish navigation from secondary controls. */
+.desktop-nav{background:#101721;border:1px solid #29384a;border-radius:10px;padding:3px;gap:3px;scrollbar-width:thin}
+.desktop-nav button{border:1px solid transparent;border-radius:7px;padding:6px 12px;color:#a8b7c9}
+.desktop-nav button.active,.desktop-nav button[aria-pressed=true]{background:#30465f;border-color:#587ba2;color:#fff;font-weight:600}
+.topright #edit-layout[aria-pressed=true]{background:#30465f;border-color:#83b9f4}
+.hero{width:min(100%,1080px);justify-self:center;align-self:center}
+.hero .hint{position:absolute;bottom:calc(100% + 6px);left:14px;right:14px;margin:0;pointer-events:none;opacity:0}
+.hero:focus-within .hint{opacity:1;background:#141c28;border:1px solid #40526b;border-radius:6px;padding:5px 8px;z-index:4}
+.hero .engine{border-radius:7px}
+.hero .engine.active{background:#30465f}
+@media(max-width:940px){.hero{align-self:center}.hero .hint{position:static;display:none}.hero:focus-within .hint{display:block}}
+/* Clearer customization groups, preserving live preview. */
+#widget-editor{padding:14px 16px;background:#192332;border-color:#40526b}
+.widget-editor-heading{padding-bottom:10px;border-bottom:1px solid #354459}
+.widget-editor-heading strong{font-size:1rem}
+#widget-editor .widget-editor-heading button:last-child{background:#76aeee;color:#101825;border-color:#76aeee;font-weight:700}
+#widget-editor .widget-editor-actions{gap:8px;margin-top:12px}
+#widget-editor .widget-editor-actions>strong{min-width:125px;color:#c6d6e9;font-size:.85rem}
+#widget-editor .widget-editor-row{padding:9px 10px;background:#141c28;gap:8px}
+#widget-editor .widget-editor-row select{padding:6px}
+#widget-editor .widget-editor-row input[type=checkbox]{accent-color:#83b9f4}
+#widget-editor .widget-editor-row button{min-height:28px}
