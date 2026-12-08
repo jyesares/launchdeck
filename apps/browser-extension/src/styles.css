@@ -473,7 +473,6 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 
 .launchdeck-drag-preview{position:fixed;z-index:2147483647;pointer-events:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 14px;background:#30465f;color:#e5edf7;border:1px solid #8ebdf5;border-radius:9px;box-shadow:0 6px 20px #0005;font-size:13px;font-weight:600}.library-drop-before,.library-drop-after{box-shadow:none!important}
 
-/* Match the translucent, softly lit Customize drag card. */
-.launchdeck-drag-preview{box-sizing:border-box;padding:0;max-width:240px;background:linear-gradient(145deg,rgba(79,116,158,.94),rgba(25,38,55,.82));border:1px solid #83b9f4;border-radius:12px;box-shadow:0 6px 18px #080d1680;opacity:.86;white-space:normal;overflow:hidden}.launchdeck-drag-preview>*{width:100%;margin:0;box-sizing:border-box;background:transparent!important;border:0!important;box-shadow:none!important;opacity:1!important;pointer-events:none}.launchdeck-drag-preview .shortcut-link{background:transparent!important;border:0!important}.launchdeck-drag-preview .bookmark-toggle,.launchdeck-drag-preview .pin-toggle{display:none}
-
-.launchdeck-drag-preview{background:linear-gradient(145deg,#527ca9 0%,#30465f 45%,#141c28 100%);opacity:.85;max-width:none}.launchdeck-drag-preview .shortcut,.launchdeck-drag-preview .shortcut-link,.launchdeck-drag-preview .library-folder{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important}.launchdeck-drag-preview .shortcut-link{color:#e5edf7}
+/* Fade the drag image itself, preserving the original tile colors. */
+.launchdeck-drag-preview{padding:0;max-width:none;box-sizing:border-box;background:transparent;border:0;box-shadow:none;opacity:1;white-space:normal;overflow:hidden;mask-image:linear-gradient(to bottom,#000 0%,#000 20%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 20%,transparent 100%)}
+.launchdeck-drag-preview>*{width:100%;margin:0;box-sizing:border-box;pointer-events:none}
