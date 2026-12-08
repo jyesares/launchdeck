@@ -1,5 +1,6 @@
+import {pointerDrag} from '../../drag-preview.mjs';
 export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBookmarkTree,persist,moveBookmark}){
- let collection='Pinned',path=[],list=false,drag=null,busy=false;
+ let collection='Pinned',path=[],list=false,drag=null,busy=false;const targets=new WeakMap();
  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const tabs=$('#qa-tabs'),crumb=$('#qa-path'),items=$('#qa-items'),tree=$('#qa-tree'),view=$('#qa-view');
  const paths={Pinned:'M16 3l5 5-4 2-3 5v3l-2 2-4-4-5 5 5-5-4-4 2-2h3l5-3z',Frequent:'M3 12a9 9 0 1 1 3 7 M3 5v7h7 M12 7v5l3 2',Bookmarks:'M6 3h12v18l-6-4-6 4z',folder:'M3 6h7l2 3h9v11H3z',home:'M3 10l9-7 9 7v11h-7v-7h-4v7H3z'};
@@ -9,7 +10,7 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
  function navigate(next){const direction=next.length<path.length?-1:1;path=next;render(direction);}
  function previewOrder(target,where){
   if(!drag||where==='folder')return;
-  const tiles=[...items.children],source=tiles.find(n=>n.dataset.libraryId===drag.id),dest=tiles.find(n=>n.dataset.libraryId===target.id);
+  const tiles=[...items.children].filter(n=>!n.classList.contains('pointer-drag-ghost')),source=tiles.find(n=>n.dataset.libraryId===drag.id),dest=tiles.find(n=>n.dataset.libraryId===target.id);
   if(!source||!dest||source===dest)return;
   const next=tiles.filter(n=>n!==source);next.splice(next.indexOf(dest)+(where==='after'?1:0),0,source);
   if(next.every((n,i)=>n===tiles[i]))return;
@@ -24,26 +25,23 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
  function bindDrop(node,target,folderOnly=false){
   function mode(e){if(folderOnly)return 'folder';const rect=node.getBoundingClientRect(),fraction=list?(e.clientY-rect.top)/rect.height:(e.clientX-rect.left)/rect.width;return !target.url&&fraction>.25&&fraction<.75?'folder':fraction<.5?'before':'after';}
   function allowed(e){return drag&&!busy&&drag.collection===collection&&drag.id!==target.id&&(collection==='Pinned'&&!folderOnly||collection==='Bookmarks'&&(target.parentId!=='0'||mode(e)==='folder')&&!target.unmodifiable);}
-  node.addEventListener('dragover',e=>{if(!allowed(e))return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';node.classList.remove('library-drop-before','library-drop-after','library-drop-folder');const where=mode(e);node.classList.add('library-drop-'+where);if(where==='folder'){drag.folder={target,where};return;}drag.folder=null;if(!folderOnly){const now=performance.now();if(now-(drag.lastPreview||0)>190){drag.lastPreview=now;previewOrder(target,where);}}});
-  node.addEventListener('dragleave',e=>{if(!node.contains(e.relatedTarget))node.classList.remove('library-drop-before','library-drop-after','library-drop-folder');});
-  node.addEventListener('drop',async e=>{if(!allowed(e))return;e.preventDefault();e.stopPropagation();const source=drag;let where=mode(e);const destination=where!=='folder'&&source.preview?source.preview.target:target;if(destination!==target)where=source.preview.where;else if(where!=='folder'&&source.preview)where=source.preview.where;clearDrag();busy=true;
+  targets.set(node,{over(e){if(!allowed(e))return false;node.classList.remove('library-drop-before','library-drop-after','library-drop-folder');const where=mode(e);node.classList.add('library-drop-'+where);if(where==='folder'){drag.folder={target,where};return true;}drag.folder=null;if(!folderOnly){const now=performance.now();if(now-(drag.lastPreview||0)>190){drag.lastPreview=now;previewOrder(target,where);}}return true;},
+  async drop(e){if(!allowed(e))return false;const source=drag;let where=mode(e);const destination=where!=='folder'&&source.preview?source.preview.target:target;if(destination!==target)where=source.preview.where;else if(where!=='folder'&&source.preview)where=source.preview.where;clearDrag();busy=true;
    const before=new Map([...items.children].filter(n=>n.dataset.libraryId).map(n=>[n.dataset.libraryId,n.getBoundingClientRect()]));
    try{if(collection==='Pinned'){const from=state.pinned.findIndex(n=>n.id===source.id);if(from<0)return;const next=[...state.pinned],entry=next.splice(from,1)[0],to=next.findIndex(n=>n.id===destination.id);if(to<0)return;next.splice(to+(where==='after'?1:0),0,entry);state.pinned=next;persist();render();}
    else await moveBookmark(source.id,destination.id,where);
    if(!reduced())for(const n of items.children){const old=before.get(n.dataset.libraryId);if(!old)continue;const rect=n.getBoundingClientRect();n.animate?.([{transform:'translate('+(old.left-rect.left)+'px,'+(old.top-rect.top)+'px)'},{transform:'translate(0,0)'}],{duration:220,easing:'ease-out'});}
-   }catch(error){window.alert(error.message||String(error));}finally{busy=false;render();}
-  });
+   }catch(error){window.alert(error.message||String(error));}finally{busy=false;render();}return true;
+  }});
  }
- function bindTile(node,n){node.dataset.libraryId=n.id||'';if(collection==='Frequent'||!n.id||n.unmodifiable)return;bindDrop(node,n);if(collection==='Bookmarks'&&n.parentId==='0')return;node.draggable=true;for(const a of node.querySelectorAll('a,img'))a.draggable=false;
- node.addEventListener('dragstart',e=>{if(busy||e.target.closest('button')&&e.target!==node){e.preventDefault();return;}drag={id:n.id,collection};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','library:'+n.id);// Chromium fades large native drag snapshots near their outer edges.
- // Explicitly reproduce that alpha falloff for smaller Library tiles.
- const rect=node.getBoundingClientRect(),ghost=node.cloneNode(true);
- ghost.removeAttribute('id');ghost.removeAttribute('draggable');
- for(const child of ghost.querySelectorAll('[id]'))child.removeAttribute('id');
- Object.assign(ghost.style,{position:'fixed',left:'0px',top:'0px',width:rect.width+'px',height:rect.height+'px',margin:'0',pointerEvents:'none',zIndex:'2147483647',transform:'none',maskImage:'linear-gradient(to right, black 0%, black 25%, transparent 100%), linear-gradient(to bottom, black 0%, black 25%, transparent 100%)',maskComposite:'intersect'});
- items.append(ghost);
- e.dataTransfer.setDragImage(ghost,Math.min(24,rect.width/2),Math.min(20,rect.height/2));
- requestAnimationFrame(()=>ghost.remove());node.classList.add('library-dragging');document.querySelector('.library')?.classList.add('is-sorting');});node.addEventListener('dragend',()=>{if(drag){clearDrag();render();}});}
+ function bindTile(node,n){node.dataset.libraryId=n.id||'';if(collection==='Frequent'||!n.id||n.unmodifiable)return;bindDrop(node,n);if(collection==='Bookmarks'&&n.parentId==='0')return;node.draggable=false;for(const a of node.querySelectorAll('a,img'))a.draggable=false;
+ function targetAt(hit){for(let n=hit;n&&n!==panel;n=n.parentElement){if(targets.has(n))return targets.get(n);}return null;}
+ pointerDrag(node,node,{ignore:e=>busy||!!(e.target.closest('button')&&e.target.closest('button')!==node),
+ start(){drag={id:n.id,collection};node.classList.add('library-dragging');panel.classList.add('is-sorting');},
+ move(e,hit){for(const n of panel.querySelectorAll('.library-drop-before,.library-drop-after,.library-drop-folder'))n.classList.remove('library-drop-before','library-drop-after','library-drop-folder');targetAt(hit)?.over(e);},
+ async end(e,hit){const target=targetAt(hit);if(target&&await target.drop(e))return;clearDrag();render();},
+ cancel(){clearDrag();render();}
+ });}
  function render(direction=0){
   tabs.replaceChildren();crumb.replaceChildren();items.replaceChildren();tree.replaceChildren();
   for(const name of ['Pinned','Frequent','Bookmarks']){
@@ -72,8 +70,6 @@ export function createQuickAccess({$,state,el,safeUrl,shortcut,getTopSites,getBo
  // As in Customize, accept dragover across the container, including gaps.
  // Only explicit tile/folder targets actually commit a move.
  const panel=items.closest('.library');
- for(const type of ['dragenter','dragover'])panel.addEventListener(type,e=>{if(drag&&!busy){e.preventDefault();e.dataTransfer.dropEffect='move';}});
- panel.addEventListener('drop',e=>{if(drag){e.preventDefault();clearDrag();render();}});
  view.onclick=e=>{const b=e.target.closest('button[data-view]');if(!b)return;list=b.dataset.view==='list';render(1);};
  return render;
 }

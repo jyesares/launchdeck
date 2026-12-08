@@ -1,3 +1,4 @@
+import {pointerDrag} from './drag-preview.mjs';
 import {widgets} from './widget-layout.mjs';
 import {normalizeWorkspaces,moveToDesktop,deleteDesktop,availableWidgets,MAX_DESKTOPS} from './workspaces.mjs';
 export function mountWidgets({getWorkspaces,saveWorkspaces}){
@@ -34,7 +35,7 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   }
  }
  function previewOrder(list,next){
-  const cards=[...list.children],before=positions(cards),gridBefore=positions(nodes.values());
+  const cards=[...list.children].filter(n=>!n.classList.contains('pointer-drag-ghost')),before=positions(cards),gridBefore=positions(nodes.values());
   const byId=new Map(cards.map(n=>[n.dataset.id,n]));
   // Move siblings around the drag source, keeping the native drag node attached.
   const source=byId.get(drag),index=next.findIndex(w=>w.id===drag);
@@ -105,20 +106,12 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   const list=make('div');list.className='widget-editor-list';
   for(const [i,w] of current().widgets.entries()){
    const row=make('div');row.className='widget-editor-row';row.dataset.id=w.id;
-   const handle=make('span','⠿');handle.className='widget-drag';handle.draggable=true;handle.title='Drag to reorder';
-   handle.addEventListener('dragstart',e=>{
-    drag=w.id;dragOrder=[...current().widgets];e.dataTransfer.setData('text/plain',w.id);e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setDragImage(row,Math.min(24,row.offsetWidth/2),Math.min(20,row.offsetHeight/2));
-    row.classList.add('is-dragging');list.classList.add('is-sorting');
-   });
-   handle.addEventListener('dragend',()=>{if(!drag)return;drag=null;dragOrder=null;render();});
-   row.addEventListener('dragover',e=>{
-    if(!drag)return;e.preventDefault();e.dataTransfer.dropEffect='move';
-    if(drag===w.id)return;
-    const a=dragOrder.findIndex(x=>x.id===drag),b=dragOrder.findIndex(x=>x.id===w.id);
-    const rect=row.getBoundingClientRect(),middle=rect.top+rect.height/2;
-    if((a<b&&e.clientY<middle)||(a>b&&e.clientY>middle))return;
-    const next=[...dragOrder];next.splice(b,0,next.splice(a,1)[0]);dragOrder=next;previewOrder(list,next);
+   const handle=make('span','⠿');handle.className='widget-drag';handle.title='Drag to reorder';
+   pointerDrag(handle,row,{
+    start(){drag=w.id;dragOrder=[...current().widgets];row.classList.add('is-dragging');list.classList.add('is-sorting');},
+    move(e,hit){const target=hit?.closest('.widget-editor-row');if(!target||!list.contains(target)||target.dataset.id===drag)return;const a=dragOrder.findIndex(x=>x.id===drag),b=dragOrder.findIndex(x=>x.id===target.dataset.id);if(b<0)return;const rect=target.getBoundingClientRect(),middle=rect.top+rect.height/2;if((a<b&&e.clientY<middle)||(a>b&&e.clientY>middle))return;const next=[...dragOrder];next.splice(b,0,next.splice(a,1)[0]);dragOrder=next;previewOrder(list,next);},
+    end(e,hit){const next=dragOrder;drag=null;dragOrder=null;if(hit&&content.contains(hit))change(next);else render();},
+    cancel(){drag=null;dragOrder=null;render();}
    });
    const label=make('label'),check=make('input');check.type='checkbox';check.checked=!w.hidden;check.dataset.action='visible';check.addEventListener('change',()=>change(patch(w.id,{hidden:!check.checked}),w.id,'visible'));label.append(check,make('span',widgets.find(x=>x.id===w.id).label));
    const size=make('div');size.className='editor-sizes';size.setAttribute('role','group');size.setAttribute('aria-label','Width of '+label.textContent);for(const [v,t] of [[1,'1/3'],[2,'2/3'],[3,'Full']]){const choice=button('',()=>change(patch(w.id,{width:v}),w.id,'size-'+v));choice.dataset.action='size-'+v;choice.setAttribute('aria-pressed',String(w.width===v));choice.setAttribute('aria-label',t+' width for '+label.textContent);const diagram=make('span');diagram.className='size-diagram';const bar=make('span');bar.style.width=(v/3*100)+'%';diagram.append(bar);choice.append(diagram,make('span',t));size.append(choice);}
@@ -136,12 +129,6 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
    const detach=button('Remove',()=>{current().widgets=current().widgets.filter(x=>x.id!==w.id);render();});detach.title='Remove from desktop; keep widget data';
    const top=make('div');top.className='editor-card-top';top.append(handle,label,up,down);const bottom=make('div');bottom.className='editor-card-bottom';bottom.append(target,detach);row.append(top,size,bottom);list.append(row);
   }
-  list.addEventListener('dragenter',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
-  list.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
-  content.addEventListener('dragenter',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
-  content.addEventListener('dragover',e=>{if(drag){e.preventDefault();e.dataTransfer.dropEffect='move';}});
-  content.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const next=dragOrder;drag=null;dragOrder=null;change(next);});
-  list.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const next=dragOrder;drag=null;dragOrder=null;change(next);});
   if(!list.children.length)list.append(make('p','No widgets on this desktop.'));
   content.append(list);const catalogToggle=button(catalogOpen?'− Hide catalog':'+ Add widget ('+available.length+')',()=>{catalogOpen=!catalogOpen;render();editor.querySelector('.editor-catalog-toggle')?.focus();});catalogToggle.className='subtle editor-catalog-toggle';catalogToggle.setAttribute('aria-expanded',String(catalogOpen));content.append(catalogToggle);if(catalogOpen)content.append(catalog);editor.append(actions);content.scrollTop=scroll;
  }

@@ -473,3 +473,5 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 
 .library-drop-before,.library-drop-after{box-shadow:none!important}
 
+
+.pointer-drag-ghost{position:fixed!important;z-index:2147483647!important;pointer-events:none!important;margin:0!important;transform:none!important;opacity:.72!important;box-sizing:border-box;mask-image:linear-gradient(to right,#000 0%,#000 25%,transparent 100%),linear-gradient(to bottom,#000 0%,#000 25%,transparent 100%);mask-composite:intersect;overflow:hidden}.pointer-sorting,.pointer-sorting *{cursor:grabbing!important;user-select:none!important}.widget-drag{touch-action:none}.library .shortcut,.library .library-folder{touch-action:pan-y}.pointer-drag-ghost *{pointer-events:none!important}
