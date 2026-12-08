@@ -102,9 +102,26 @@ function validateAction(data, existingId) {
   if (!data.template.includes('%s') || !safeUrl(data.template.replaceAll('%s', 'example'))) return 'Use an HTTP(S) URL containing %s.';
   return null;
 }
-function showModal(title, inputFields, save) {
-  $('#modal-title').textContent = title; $('#modal-error').textContent = '';
-  const root = $('#modal-fields'); root.replaceChildren();
+function childModal(){
+  const dialog=$('#modal').cloneNode(true);
+  dialog.removeAttribute('id');dialog.removeAttribute('open');
+  const parts=new Map([...dialog.querySelectorAll('[id]')].map(node=>[node.id,node]));
+  const prefix='popup-'+id()+'-';
+  for(const [key,node] of parts)node.id=prefix+key;
+  for(const node of dialog.querySelectorAll('[for],[aria-labelledby],[aria-describedby]')){
+    for(const attr of ['for','aria-labelledby','aria-describedby'])if(node.hasAttribute(attr))node.setAttribute(attr,node.getAttribute(attr).split(' ').map(key=>parts.has(key)?prefix+key:key).join(' '));
+  }
+  dialog.setAttribute('aria-labelledby',prefix+'modal-title');
+  const get=key=>parts.get(key);
+  get('modal-cancel').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  return {dialog,get};
+}
+function showModal(title, inputFields, save, nested=false) {
+  const {dialog,get}=nested?childModal():{dialog:$('#modal'),get:key=>$('#'+key)};
+  get('modal-title').textContent = title; get('modal-error').textContent = '';
+  const root = get('modal-fields'); root.replaceChildren();
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
     if(field.options){
@@ -122,15 +139,15 @@ function showModal(title, inputFields, save) {
     const input=el('input');input.name=field.key;input.value=field.value||'';input.placeholder=field.placeholder||'';input.required=!field.optional;
     label.append(input); root.append(label);
   }
-  $('#modal-form').onsubmit = event => {
+  get('modal-form').onsubmit = event => {
     event.preventDefault();
-    const message = save(Object.fromEntries(new FormData($('#modal-form'))));
-    if (message) { $('#modal-error').textContent = message; return; }
-    $('#modal').close();
+    const message = save(Object.fromEntries(new FormData(get('modal-form'))));
+    if (message) { get('modal-error').textContent = message; return; }
+    dialog.close();
   };
-  $('#modal').showModal(); root.querySelector('input')?.focus();
+  dialog.showModal(); root.querySelector('input')?.focus();
 }
-function editAction(existing = null, defaults = {}) {
+function editAction(existing = null, defaults = {}, onSaved = ()=>{}) {
   showModal(existing ? 'Edit '+existing.name : 'Add search action', [
     {key:'name',label:'Name',value:existing?.name ?? defaults.name,placeholder:'Azure DevOps'},
     {key:'alias',label:'Aliases (comma separated)',value:existing?.alias ?? defaults.alias,placeholder:'youtube, yt'},
@@ -141,12 +158,12 @@ function editAction(existing = null, defaults = {}) {
     if(!['','always','number','ticket'].includes(data.pattern.trim()))return 'Choose a valid suggestion pattern.';
     const updated = {id:existing?.id || id(),name:data.name.trim(),alias:parseAliases(data.alias).join(', '),template:data.template.trim(),pattern:data.pattern.trim()};
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
-    renderActions(); updateHint(); persist();
-  });
+    renderActions(); updateHint(); persist(); onSaved();
+  }, true);
 }
-function createActionFromUrl(initial=''){
-  const dialog=$('#modal'),root=$('#modal-fields'),error=$('#modal-error');
-  $('#modal-title').textContent='Create action from URL';error.textContent='';root.replaceChildren();
+function createActionFromUrl(initial='',onSaved=()=>{}){
+  const {dialog,get}=childModal(),root=get('modal-fields'),error=get('modal-error');
+  get('modal-title').textContent='Create action from URL';error.textContent='';root.replaceChildren();
   const label=el('label','field');label.append(el('span','','Example URL'));
   const input=el('input');input.type='text';input.value=initial;input.placeholder='https://example.com/items/12345';input.required=true;label.append(input);
   const help=el('p','muted','Choose a suggested variable or highlight the exact value in the URL.');
@@ -168,10 +185,10 @@ function createActionFromUrl(initial=''){
   input.addEventListener('input',refresh);
   select.addEventListener('click',()=>choose(input.selectionStart,input.selectionEnd));
   root.append(label,help,options,select,preview);
-  $('#modal-form').onsubmit=event=>{
+  get('modal-form').onsubmit=event=>{
     event.preventDefault();if(!chosen){error.textContent='Choose a variable first.';return;}
     const host=new URL(input.value).hostname.replace(/^www\./,'');
-    dialog.close();editAction(null,{name:host,alias:host.split('.')[0].replace(/[^a-z0-9_-]/gi,'').slice(0,24),template:chosen.template,pattern:chosen.pattern});
+    editAction(null,{name:host,alias:host.split('.')[0].replace(/[^a-z0-9_-]/gi,'').slice(0,24),template:chosen.template,pattern:chosen.pattern},()=>{dialog.close();onSaved();});
   };
   refresh();dialog.showModal();input.focus();
 }
@@ -179,16 +196,20 @@ function manageActions() {
   const dialog = $('#modal'); const root = $('#modal-fields'); root.replaceChildren();
   $('#modal-title').textContent = 'Manage search actions'; $('#modal-error').textContent = '';
   const list = el('div','actions-list');
+  function refreshList(){const scroll=list.scrollTop;list.replaceChildren();
   for (const action of state.actions) {
     const row = el('div','action-manage-row'); const details = el('div');
     details.append(el('strong','',action.name+' · '+action.alias),el('small','',action.template));
-    const edit = el('button','subtle','Edit'); edit.type='button'; edit.addEventListener('click',()=>{dialog.close();editAction(action);});
+    const edit = el('button','subtle','Edit'); edit.type='button'; edit.addEventListener('click',()=>editAction(action,{},refreshList));
     const remove = el('button','subtle danger','Delete'); remove.type='button'; remove.disabled=state.actions.length===1;
-    remove.addEventListener('click',()=>{state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();dialog.close();manageActions();});
+    remove.addEventListener('click',()=>{state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();refreshList();});
     row.append(details,edit,remove); list.append(row);
   }
-  const add=el('button','primary','+ Add search action'); add.type='button'; add.addEventListener('click',()=>{dialog.close();editAction();});
-  const smart=el('button','primary','+ Create from URL');smart.type='button';smart.addEventListener('click',()=>{dialog.close();createActionFromUrl();});
+  list.scrollTop=scroll;
+  }
+  refreshList();
+  const add=el('button','primary','+ Add search action'); add.type='button'; add.addEventListener('click',()=>editAction(null,{},refreshList));
+  const smart=el('button','primary','+ Create from URL');smart.type='button';smart.addEventListener('click',()=>createActionFromUrl('',refreshList));
   const controls=el('div','builder-options');controls.append(smart,add);root.append(list,controls); $('#modal-form').onsubmit=event=>event.preventDefault(); dialog.showModal();
 }
 $('#modal-cancel').addEventListener('click',()=>$('#modal').close());
