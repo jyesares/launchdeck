@@ -62,13 +62,16 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   for(const a of protocolApps){if(a.enabled&&approvedAppUrl(a)&&(a.alias.toLowerCase().startsWith(lower)||a.title.toLowerCase().includes(lower)))results.push(a.url.includes('%s')?{kind:'alias',id:a.id,title:a.title,detail:'Type a parameter after '+a.alias,fill:a.alias+' ',score:960}:{kind:'external',id:a.id,title:a.title,detail:a.url,url:a.url,score:960});}
   const direct=httpUrl(q)||(/^[\w-]+(?:\.[\w-]+)+(?:[/:?#][^\s]*)?$/.test(q)&&!/^\d+(?:\.\d+)+$/.test(q)?httpUrl('https://'+q):null);
   if(direct)results.push({kind:'url',id:direct,title:'Open website',detail:direct,url:direct,score:900});
+  const matchedSites=new Map(),canonicalSites=new Map();
   for(const [kind,sites,base] of [['pinned',pinned,140],['bookmark',bookmarks,100],['frequent',topSites,80]]) {
     for(const s of sites) {
       const url=httpUrl(s.url); if(!url)continue;
       const title=s.title||url;
-      if((title+' '+url).toLowerCase().includes(lower))results.push({kind,id:url,title,detail:url,url,score:base+(title.toLowerCase().startsWith(lower)?30:0)});
+      if(!canonicalSites.has(url))canonicalSites.set(url,{kind,id:url,title,detail:url,url,score:base+(title.toLowerCase().startsWith(lower)?19:0)});
+      if((title+' '+url).toLowerCase().includes(lower))matchedSites.set(url,canonicalSites.get(url));
     }
   }
+  results.push(...matchedSites.values());
   for(const a of actions){
     const prefix=lower.replace(/^@/,'');
     const aliases=parseAliases(a.alias);const match=aliases.find(x=>x===prefix)||aliases.find(x=>x.startsWith(prefix));

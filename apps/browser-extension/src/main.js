@@ -15,6 +15,7 @@ function focusLauncherOnOpen(){
     input.focus({preventScroll:true});
   }
 }
+$('#search-input').value='';
 focusLauncherOnOpen();
 
 mountRegisteredWidgets($('#widget-grid'));
@@ -56,6 +57,10 @@ function updateSelection(){
   Array.from(rows).forEach((row,i)=>{row.classList.toggle('selected',i===selectedSuggestion);row.setAttribute('aria-selected',String(i===selectedSuggestion));});
   if(rows[selectedSuggestion]){$('#search-input').setAttribute('aria-activedescendant',rows[selectedSuggestion].id);rows[selectedSuggestion].scrollIntoView({block:'nearest'});}
 }
+function resetLauncher(){
+  $('#search-input').value='';suggestions=[];selectedSuggestion=0;$('#suggestions').replaceChildren();closeSuggestions();
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)resetLauncher();});
 function launch(item,newTab=false){
   if(!item)return;
   if(item.fill){$('#search-input').value=item.fill;$('#search-input').focus();updateHint();return;}
@@ -63,13 +68,13 @@ function launch(item,newTab=false){
   if(item.kind==='external'){
     const url=protocolApps.some(a=>a.id===item.id&&approvedLaunch(a,item.url))?item.url:null;if(!url)return;
     if(!window.confirm('Open an external application?\n'+url))return;
-    closeSuggestions();window.location.assign(url);return;
+    resetLauncher();window.location.assign(url);return;
   }
   if(!item.url)return;
   usage[item.id]=(usage[item.id]||0)+1;
   // Record action frequency only; never persist typed queries or visited URLs here.
   if(item.kind==='search')chrome.storage.local.set({launcherUsage:Object.fromEntries(state.actions.map(a=>[a.id,usage[a.id]||0]))}).catch(console.warn);
-  closeSuggestions();
+  resetLauncher();
   if(newTab)window.open(item.url,'_blank','noopener,noreferrer');else window.location.assign(item.url);
 }
 function renderActions() {
