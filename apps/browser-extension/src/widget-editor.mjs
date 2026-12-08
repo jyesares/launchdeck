@@ -69,13 +69,13 @@ export function mountWidgets({getWorkspaces,saveWorkspaces}){
   name.oninput=()=>{current().name=name.value.trim()||'Desktop';const active=nav.querySelector('.desktop-name');if(active){active.textContent=current().name;active.title=current().name;}};
   const add=button('New desktop',()=>{if(draft.length>=MAX_DESKTOPS)return;page=crypto.randomUUID();draft.push({id:page,name:'Desktop '+(draft.length+1),widgets:[]});render();});add.disabled=draft.length>=MAX_DESKTOPS;
   const reorder=delta=>{const i=draft.findIndex(p=>p.id===page);if(!draft[i+delta])return;[draft[i],draft[i+delta]]=[draft[i+delta],draft[i]];render();};
-  const left=button('← Desktop',()=>reorder(-1)),right=button('Desktop →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
+  const left=button('← Move earlier',()=>reorder(-1)),right=button('Move later →',()=>reorder(1));left.disabled=draft[0].id===page;right.disabled=draft.at(-1).id===page;
   const remove=button('Delete desktop…',()=>{
    const dialog=make('dialog');const title=make('h3','Delete '+current().name);dialog.append(title,make('p','Choose where to move its widgets.'));
    for(const target of draft.filter(p=>p.id!==page)){dialog.append(button('Move to '+target.name,()=>{draft=deleteDesktop(draft,page,target.id);page=target.id;dialog.close();render();}));}
    dialog.append(button('Cancel',()=>dialog.close()));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
   });remove.disabled=draft.length<2;
-  const desktopButtons=make('div');desktopButtons.className='editor-button-row';desktopButtons.append(left,right,add,remove);controls.append(make('strong','Desktop'),name,desktopButtons);content.append(controls);
+  const desktopButtons=make('div');desktopButtons.className='editor-button-row';desktopButtons.append(add,remove);const orderButtons=make('div');orderButtons.className='editor-button-row';orderButtons.append(left,right);const orderLabel=make('div');orderLabel.className='editor-order-label';orderLabel.append(make('span','Desktop order'),make('span',(index+1)+' of '+all.length));controls.append(make('strong','Desktop'),name,orderLabel,orderButtons,desktopButtons);content.append(controls);
   const catalog=make('div');catalog.className='editor-catalog';catalog.append(make('strong','Available widgets'));
   for(const w of widgets){
    const owner=draft.find(p=>p.widgets.some(x=>x.id===w.id));

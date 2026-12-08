@@ -347,3 +347,14 @@ footer{font-size:.72rem}
 .editor-footer button:last-child{background:#76aeee;color:#101825;border-color:#76aeee;font-weight:700}
 @media(min-width:941px) and (min-height:650px){.shell:has(#widget-editor:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto}.workspace-body>.widget-grid{min-height:0}}
 @media(max-width:940px),(max-height:649px){.workspace-body:has(#widget-editor:not([hidden])){grid-template-columns:minmax(0,1fr)}#widget-editor:not([hidden]){grid-row:1;max-height:65vh}}
+
+/* Consistent dark scrollbars across dashboard and dialogs. */
+:root{scrollbar-color:#40536a #141c28;scrollbar-width:thin}
+*{scrollbar-color:#40536a #141c28;scrollbar-width:thin}
+*::-webkit-scrollbar{width:7px;height:7px}
+*::-webkit-scrollbar-track{background:#141c28;border-radius:8px}
+*::-webkit-scrollbar-thumb{background:#40536a;border-radius:8px;border:1px solid #141c28}
+*::-webkit-scrollbar-thumb:hover{background:#607b98}
+.editor-order-label{display:flex;justify-content:space-between;align-items:center;color:#a8b7c9;font-size:.78rem;margin-top:5px}
+.editor-button-row button:disabled{opacity:.35;cursor:default}
+.editor-desktop .editor-button-row:last-child{margin-top:5px;padding-top:8px;border-top:1px solid #29384a}
