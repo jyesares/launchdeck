@@ -391,3 +391,25 @@ footer{font-size:.72rem}
 .site-icon.has-icon{background:transparent}
 .site-icon.has-icon img{opacity:1}
 .site-icon.has-icon .site-icon-fallback{visibility:hidden}
+
+/* Shared dialog theme: search actions, apps, bookmarks and desktop menus. */
+:root{--dialog-surface:#202b3b;--dialog-border:#506580;--dialog-text:#e5edf7;--dialog-muted:#aabbd0;--dialog-inset:#141c28;--dialog-radius:14px}
+dialog,dialog.native-manager,dialog.desktop-overview,dialog.widget-destination{
+ box-sizing:border-box;background:var(--dialog-surface);color:var(--dialog-text);border:1px solid var(--dialog-border);border-radius:var(--dialog-radius);padding:22px;max-height:88dvh;overflow:auto;box-shadow:0 20px 70px #0009
+}
+dialog::backdrop,dialog.desktop-overview::backdrop,dialog.widget-destination::backdrop{background:#060c14c7}
+dialog h2,dialog.native-manager h2,dialog.widget-destination h2{font-size:1.08rem;font-weight:700;letter-spacing:-.02em}
+dialog.native-manager h2{margin-bottom:10px}
+dialog .native-muted,dialog.widget-destination p{color:var(--dialog-muted)}
+dialog .native-item{background:var(--dialog-inset);border:1px solid #354459}
+dialog .native-item.native-enabled{background:#26374b}
+dialog .native-app-icon{background:#30465f}
+dialog .native-footer{border-color:#3b4a60}
+dialog .native-switch[aria-checked=true]{background:#4385e5}
+dialog :is(input:not([type=radio]):not([type=checkbox]),textarea):focus-visible{outline:none;border-color:#83b9f4;box-shadow:0 0 0 2px #83b9f426}
+dialog button:focus-visible{outline:2px solid #a7ceff;outline-offset:2px}
+dialog .pattern-choice input[type=radio]{appearance:none;display:grid;place-content:center;border:1px solid #7188a4;border-radius:50%;background:#111823;box-shadow:none}
+dialog .pattern-choice input[type=radio]:checked{border-color:#83b9f4}
+dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;height:8px;border-radius:50%;background:#83b9f4}
+@media(forced-colors:active){dialog .pattern-choice input[type=radio]{appearance:auto}dialog .pattern-choice input[type=radio]::after{display:none}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:overview-in .16s ease-out}}
