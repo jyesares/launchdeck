@@ -25,7 +25,7 @@ function addPin(site) {
 function refreshPins() {
   render(); persist();
 }
-function pinButton(site) {
+function pinButton(site,onChange=()=>{}) {
   const pinned = isPinned(site.url);
   const button = el('button', 'pin-toggle' + (pinned ? ' is-pinned' : ''));
   button.type = 'button';
@@ -38,14 +38,16 @@ function pinButton(site) {
   const path = document.createElementNS(svg.namespaceURI,'path');
   path.setAttribute('d','M16 3l5 5-4 2-3 5v3l-2 2-4-4-5 5 5-5-4-4 2-2h3l5-3z');
   svg.append(path); button.append(svg);
-  button.addEventListener('click', () => {
+  button.addEventListener('click', event => {
+    event.stopPropagation();
     if (isPinned(site.url)) {
       state.pinned = state.pinned.filter(p => safeUrl(p.url) !== safeUrl(site.url));
       refreshPins();
     } else {
       const error = addPin(site);
-      if (error) window.alert(error);
+      if (error) {window.alert(error);return;}
     }
+    onChange();
   });
   return button;
 }
@@ -76,5 +78,5 @@ chrome.bookmarks?.onChanged?.addListener(refreshBookmarks);
 chrome.bookmarks?.onMoved?.addListener(refreshBookmarks);
 chrome.bookmarks?.onChildrenReordered?.addListener(refreshBookmarks);
 }
-return {initialize,get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
+return {initialize,pinButton,get bookmarkSites(){return bookmarkSites;},get topSites(){return topSites;}};
 }

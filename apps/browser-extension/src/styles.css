@@ -425,3 +425,7 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 .action-swatch[aria-pressed=true]::after{content:'✓';color:#141c28;font-weight:bold}
 .field input[type=color]{width:48px;height:32px;padding:2px;cursor:pointer}
 .action-color-preview{padding:10px;background:#141c28;border-radius:8px;font-size:.85rem}
+
+.suggestion{grid-template-columns:104px minmax(0,1fr) minmax(0,.8fr) 30px}
+.suggestion .pin-toggle{position:static;opacity:1;justify-self:end;width:28px;height:28px;flex:none}
+.suggestion .pin-toggle.is-pinned{color:#f5c46b}

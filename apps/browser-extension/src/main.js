@@ -112,6 +112,10 @@ function updateHint(){
     symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon]+'"/></svg>';
     symbol.setAttribute('aria-hidden','true');kind.style.setProperty('--result-accent',color);kind.append(symbol,el('span','',label));
     row.append(kind,el('span','suggestion-title',item.title),el('span','suggestion-detail',item.detail));
+    if(['pinned','bookmark','frequent','url'].includes(item.kind)&&item.url){
+      const pin=links.pinButton({url:item.url,title:item.kind==='url'?displayHost(item.url):item.title},()=>{ $('#search-input').focus({preventScroll:true});updateHint(); });
+      pin.tabIndex=-1;row.append(pin);
+    }
     row.addEventListener('pointerdown',e=>e.preventDefault());
     row.addEventListener('click',()=>launch(item));root.append(row);
   }
