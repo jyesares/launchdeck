@@ -1,7 +1,9 @@
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
 import {palette,normalizeColor,resultAppearance} from './launcher-appearance.mjs';
 import {createLinkService} from './link-service.mjs';
-import {mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
+import {createLauncherProviders} from './launcher-providers.mjs';
+import {createWidgetData} from './widget-data.mjs';
+import {widgets,mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
 import { loadState, saveState, storageUsage } from './storage.js';
@@ -45,6 +47,7 @@ function persist() {
   return saveQueue;
 }
 const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});
+let launcherProviders;
 let suggestions=[], selectedSuggestion=0;
 const appStorage=await chrome.storage.local.get(['protocolApps','removedProtocolApps']);
 let removedProtocolApps=Array.isArray(appStorage.removedProtocolApps)?appStorage.removedProtocolApps:[];
@@ -74,6 +77,7 @@ function launch(item,newTab=false){
     if(!window.confirm('Open an external application?\n'+url))return;
     resetLauncher();window.location.assign(url);return;
   }
+  if(item.kind==='widget'){resetLauncher();launcherProviders?.open(item);return;}
   if(item.kind==='folder'){resetLauncher();links.openFolder(item.folderId,()=>workspaceNavigation.revealWidget('quick-access'));return;}
   if(!item.url)return;
   const query=$('#search-input').value;
@@ -101,7 +105,7 @@ function renderActions() {
 function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
   if(hashInput!==input.value){hashInput=input.value;activeHash='';const requested=hashInput;queryKey(requested).then(key=>{if(input.value===requested&&hashInput===requested){activeHash=key;updateHint();}}).catch(console.warn);}
-  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:links.bookmarkSites,folders:links.bookmarkFolders,topSites:links.topSites,usage,protocolApps,history,queryHash:activeHash});
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:links.bookmarkSites,folders:links.bookmarkFolders,providerResults:launcherProviders?.search(input.value)||[],topSites:links.topSites,usage,protocolApps,history,queryHash:activeHash});
   selectedSuggestion=0;root.replaceChildren();
   $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
@@ -276,6 +280,7 @@ clock();setInterval(clock,30000);
 const workspaceNavigation=mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});
 renderActions();updateHint();
 focusLauncherOnOpen();
+launcherProviders=createLauncherProviders(widgets,widget=>({storage:createWidgetData(state,widget.id,persist),...(widget.legacy?{state,persist,el,id,getStorageMode:()=>storageMode}:{}),reveal:()=>workspaceNavigation.revealWidget(widget.id),root:document.querySelector('[data-widget="'+widget.id+'"]')}));
 await links.initialize();
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 async function manageApps(){

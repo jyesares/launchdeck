@@ -34,5 +34,6 @@ $('#delete-note').addEventListener('click',()=>{
 });
 $('#note-title').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.title=$('#note-title').value;renderNoteTabs();scheduleNoteSave();});
 $('#note').addEventListener('input',()=>{const note=activeNote();if(!note)return;note.body=$('#note').value;count();scheduleNoteSave();});
+root.addEventListener('open-note',event=>{if(state.notes.some(n=>n.id===event.detail)){activeNoteId=event.detail;renderNotes();$('#note').focus();}});
 renderNotes();
 }

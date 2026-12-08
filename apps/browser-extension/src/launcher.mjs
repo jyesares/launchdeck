@@ -45,7 +45,7 @@ export function approvedLaunch(app,url){
  try{return expandExternal(app.url,decodeURIComponent(url.slice(prefix.length)))===url;}catch{return false;}
 }
 import {preferenceBoost} from './launcher-preferences.mjs';
-export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],folders=[],topSites=[],usage={},protocolApps=[],history=[],queryHash='',now=Date.now()}={}) {
+export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],folders=[],providerResults=[],topSites=[],usage={},protocolApps=[],history=[],queryHash='',now=Date.now()}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
   const explicit=split&&actions.find(a=>parseAliases(a.alias).includes(split[1].toLowerCase()));
@@ -72,7 +72,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
       if((title+' '+url).toLowerCase().includes(lower))matchedSites.set(url,canonicalSites.get(url));
     }
   }
-  results.push(...matchedSites.values());
+  results.push(...matchedSites.values(),...providerResults);
   for(const f of folders){if((f.title+' '+f.detail).toLowerCase().includes(lower))results.push({kind:'folder',id:'folder:'+f.id,folderId:f.id,title:f.title,detail:f.detail,score:105+(f.title.toLowerCase().startsWith(lower)?19:0)});}
   for(const a of actions){
     const prefix=lower.replace(/^@/,'');
