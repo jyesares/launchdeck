@@ -8,7 +8,7 @@ export function matchingBookmarks(tree,url){
  const result=[],target=httpUrl(url);if(!target)return result;
  function walk(nodes){for(const n of nodes||[]){if(n.url&&httpUrl(n.url)===target)result.push(n);walk(n.children);}}walk(tree);return result;
 }
-export function createBookmarkEditor({api,el,getTree,refresh}){
+export function createBookmarkEditor({api,el,getTree,refresh,onRename=()=>{}}){
  return function edit(site,onDone=()=>{}){
   const dialog=el('dialog','native-manager bookmark-editor'),form=el('form'),title=el('h2','','Save bookmark'),error=el('p','muted');
   const matches=matchingBookmarks(getTree(),site.url),folders=bookmarkFolders(getTree());
@@ -41,7 +41,7 @@ export function createBookmarkEditor({api,el,getTree,refresh}){
   existing.onchange=select;existing.value=matches[0]?.id||'';select();
   let busy=false;
   async function run(fn){if(busy)return;busy=true;save.disabled=remove.disabled=cancel.disabled=true;error.textContent='';try{await fn();await refresh();dialog.close();onDone();}catch(e){error.textContent=e.message||String(e);}finally{busy=false;save.disabled=remove.disabled=cancel.disabled=false;}}
-  form.onsubmit=e=>{e.preventDefault();run(async()=>{const valid=httpUrl(url.value);if(!valid||!name.value.trim())throw Error('Provide a name and HTTP(S) URL.');let parentId=folder.value;if(!folders.some(f=>f.id===parentId))throw Error('Choose a writable folder.');if(newFolder.value.trim())parentId=(await api.create({parentId,title:newFolder.value.trim()})).id;const n=matches.find(n=>n.id===existing.value);if(n){await api.update(n.id,{title:name.value.trim(),url:valid});if(n.parentId!==parentId)await api.move(n.id,{parentId});}else{if(matchingBookmarks(await api.getTree(),valid).some(n=>n.parentId===parentId))throw Error('This URL is already bookmarked in that folder.');await api.create({parentId,title:name.value.trim(),url:valid});}});};
+  form.onsubmit=e=>{e.preventDefault();run(async()=>{const valid=httpUrl(url.value);if(!valid||!name.value.trim())throw Error('Provide a name and HTTP(S) URL.');let parentId=folder.value;if(!folders.some(f=>f.id===parentId))throw Error('Choose a writable folder.');if(newFolder.value.trim())parentId=(await api.create({parentId,title:newFolder.value.trim()})).id;const n=matches.find(n=>n.id===existing.value);if(n){await api.update(n.id,{title:name.value.trim(),url:valid});if(n.title!==name.value.trim())onRename(n,name.value.trim());if(n.parentId!==parentId)await api.move(n.id,{parentId});}else{if(matchingBookmarks(await api.getTree(),valid).some(n=>n.parentId===parentId))throw Error('This URL is already bookmarked in that folder.');await api.create({parentId,title:name.value.trim(),url:valid});}});};
   remove.onclick=()=>{const n=matches.find(n=>n.id===existing.value);if(n&&window.confirm('Delete this browser bookmark?'))run(()=>api.remove(n.id));};
   cancel.onclick=()=>dialog.close();dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  };

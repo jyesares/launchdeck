@@ -53,7 +53,7 @@ function pinButton(site,onChange=()=>{}) {
   });
   return button;
 }
-const editBookmark=createBookmarkEditor({api:chrome.bookmarks,el,getTree:()=>bookmarkTree,refresh:refreshBookmarks});
+const editBookmark=createBookmarkEditor({api:chrome.bookmarks,el,getTree:()=>bookmarkTree,refresh:refreshBookmarks,onRename:(bookmark,title)=>{let changed=false;for(const pin of state.pinned){if(safeUrl(pin.url)===safeUrl(bookmark.url)){pin.title=title;changed=true;}}if(changed)refreshPins();}});
 function bookmarkButton(site,onDone=()=>{}){
  const saved=matchingBookmarks(bookmarkTree,site.url).length>0;
  const b=el('button','bookmark-toggle'+(saved?' is-bookmarked':''));b.type='button';b.title=saved?'Manage bookmark':'Save bookmark';b.setAttribute('aria-label',b.title);
