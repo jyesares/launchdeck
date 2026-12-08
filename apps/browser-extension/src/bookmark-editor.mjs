@@ -16,11 +16,26 @@ export function createBookmarkEditor({api,el,getTree,refresh}){
   function option(select,value,label){const o=el('option','',label);o.value=value;select.append(o);}
   option(existing,'','Create new bookmark');for(const n of matches)option(existing,n.id,n.title+' · '+(folders.find(f=>f.id===n.parentId)?.label||'Folder'));
   for(const f of folders)option(folder,f.id,f.label);
-  function field(label,input){const l=el('label','field');l.append(el('span','',label),input);form.append(l);}
+  const refreshChoices=[];
+  function field(label,input){
+   const l=el(input.tagName==='SELECT'?'div':'label','field');l.append(el('span','',label));
+   if(input.tagName!=='SELECT'){l.append(input);form.append(l);return;}
+   const wrap=el('div','bookmark-choice'),trigger=el('button','bookmark-choice-trigger'),caption=el('span'),chevron=el('span','','⌄'),options=el('div','bookmark-choice-options');
+   trigger.type='button';trigger.setAttribute('aria-label',label);trigger.setAttribute('aria-expanded','false');trigger.append(caption,chevron);options.hidden=true;input.hidden=true;
+   const close=()=>{options.hidden=true;trigger.setAttribute('aria-expanded','false');};
+   const sync=()=>{caption.textContent=input.selectedOptions[0]?.textContent||'Choose '+label.toLowerCase();for(const b of options.children)b.setAttribute('aria-pressed',String(b.dataset.value===input.value));};
+   for(const o of input.options){const b=el('button','bookmark-choice-option');b.type='button';b.dataset.value=o.value;
+    if(input===folder){const icon=el('span');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h7l2 3h9v11H3z"/></svg>';icon.setAttribute('aria-hidden','true');b.append(icon);}
+    b.append(el('span','',o.textContent));b.onclick=()=>{input.value=o.value;input.dispatchEvent(new Event('change'));sync();close();trigger.focus();};options.append(b);
+   }
+   trigger.onclick=()=>{options.hidden=!options.hidden;trigger.setAttribute('aria-expanded',String(!options.hidden));if(!options.hidden)options.querySelector('[aria-pressed=true]')?.focus();};
+   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!options.hidden){e.preventDefault();e.stopPropagation();close();trigger.focus();}});
+   input.addEventListener('change',sync);refreshChoices.push(sync);wrap.append(input,trigger,options);l.append(wrap);form.append(l);sync();
+  }
   name.required=true;url.required=true;url.type='url';newFolder.placeholder='Optional new subfolder';
   const remove=el('button','subtle','Delete bookmark'),cancel=el('button','subtle','Cancel'),save=el('button','primary','Save bookmark');
   remove.type=cancel.type='button';save.type='submit';
-  function select(){const n=matches.find(n=>n.id===existing.value);name.value=n?.title||site.title||site.url;url.value=n?.url||site.url;folder.value=n?.parentId||folders[0]?.id||'';remove.hidden=!n;save.textContent=n?'Save changes':'Save bookmark';}
+  function select(){const n=matches.find(n=>n.id===existing.value);name.value=n?.title||site.title||site.url;url.value=n?.url||site.url;folder.value=n?.parentId||folders[0]?.id||'';remove.hidden=!n;save.textContent=n?'Save changes':'Save bookmark';refreshChoices.forEach(fn=>fn());}
   form.append(title);if(matches.length)field('Bookmark',existing);field('Name',name);field('URL',url);field('Folder',folder);field('New folder',newFolder);form.append(error);
   const footer=el('div','native-footer');footer.append(remove,cancel,save);form.append(footer);dialog.append(form);document.body.append(dialog);
   existing.onchange=select;existing.value=matches[0]?.id||'';select();

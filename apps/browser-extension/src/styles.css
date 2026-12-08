@@ -435,3 +435,18 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 .bookmark-toggle svg{width:17px;height:17px}.bookmark-toggle.is-bookmarked{color:#b5a2f5}.bookmark-toggle.is-bookmarked svg{fill:currentColor;fill-opacity:.22}.bookmark-toggle:hover{background:#30465f}
 .shortcut .bookmark-toggle{margin-left:auto}.shortcut .shortcut-link{min-width:0;flex:1}
 .bookmark-editor{width:min(480px,92vw);max-height:85vh;overflow:auto}.bookmark-editor form{display:grid;gap:12px}.bookmark-editor select{width:100%;background:#141c28;color:#e5edf7;border:1px solid #506580;border-radius:8px;padding:9px}.bookmark-editor .native-footer{display:flex;gap:8px;justify-content:flex-end}
+
+/* Keep both controls inside compact shortcut tiles. */
+.shortcut > .bookmark-toggle{position:absolute;top:3px;right:30px;width:24px;height:24px;margin:0;background:#202b3b;border:1px solid #40526b;border-radius:8px;padding:4px}
+.shortcut > .bookmark-toggle svg{width:13px;height:13px}
+.shortcut > .shortcut-link{padding-top:29px;min-height:76px}
+.qa-list .shortcut > .shortcut-link{padding:8px 60px 8px 10px;min-height:38px}
+.qa-list .shortcut > .bookmark-toggle,.qa-list .shortcut > .pin-toggle{top:50%;transform:translateY(-50%)}
+.bookmark-choice{position:relative;display:grid;gap:4px;min-width:0}
+.bookmark-choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;min-height:38px;background:#141c28;border:1px solid #506580;border-radius:8px;color:#e5edf7;padding:8px 12px}
+.bookmark-choice-trigger span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bookmark-choice-options{max-height:190px;overflow:auto;display:grid;gap:3px;background:#141c28;border:1px solid #506580;border-radius:8px;padding:5px;scrollbar-width:thin}
+.bookmark-choice-options[hidden]{display:none}
+.bookmark-choice-option{display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:5px;background:transparent;color:#e5edf7;padding:8px;white-space:normal;overflow-wrap:anywhere}
+.bookmark-choice-option:hover,.bookmark-choice-option:focus-visible,.bookmark-choice-option[aria-pressed=true]{background:#30465f}
+.bookmark-choice-option svg{width:16px;height:16px;flex:none;color:#e5b454}
