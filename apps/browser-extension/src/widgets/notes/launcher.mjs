@@ -6,11 +6,13 @@ export function notesLauncher({state,persist,id,reveal,root}){
   const note=state.notes.find(n=>n.id===noteId);if(!note)return;
   if(reveal()){root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));return;}
   const dialog=document.createElement('dialog');dialog.className='notes-explorer';
+  dialog.setAttribute('aria-label','Edit note');
+  const heading=document.createElement('h2');heading.textContent='Edit note';
   const title=document.createElement('input');title.value=note.title;title.setAttribute('aria-label','Note title');
   const body=document.createElement('textarea');body.value=note.body;body.setAttribute('aria-label','Note content');
-  const close=document.createElement('button');close.textContent='Close';close.onclick=()=>dialog.close();
+  const close=document.createElement('button');close.textContent='Close';close.className='subtle';close.type='button';close.onclick=()=>dialog.close();
   const save=()=>{note.title=title.value;note.body=body.value;persist();};
-  title.onchange=body.onchange=save;dialog.addEventListener('close',()=>{save();dialog.remove();root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));});
-  dialog.append(title,body,close);document.body.append(dialog);dialog.showModal();body.focus();
+  title.oninput=body.oninput=save;dialog.addEventListener('close',()=>{save();dialog.remove();root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));});
+  const footer=document.createElement('div');footer.className='notes-explorer-footer';const status=document.createElement('span');status.className='muted';status.textContent='Autosave';footer.append(status,close);dialog.append(heading,title,body,footer);document.body.append(dialog);dialog.showModal();body.focus();
  }};
 }
