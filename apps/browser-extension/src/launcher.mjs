@@ -44,7 +44,8 @@ export function approvedLaunch(app,url){
  const prefix=app.url.slice(0,-2);if(!url.startsWith(prefix))return false;
  try{return expandExternal(app.url,decodeURIComponent(url.slice(prefix.length)))===url;}catch{return false;}
 }
-export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},protocolApps=[]}={}) {
+import {preferenceBoost} from './launcher-preferences.mjs';
+export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[],topSites=[],usage={},protocolApps=[],history=[],queryHash='',now=Date.now()}={}) {
   const q=input.trim(); if(!q)return [];
   const lower=q.toLowerCase(), split=q.match(/^@?([^\s]+)\s+(.+)$/);
   const explicit=split&&actions.find(a=>parseAliases(a.alias).includes(split[1].toLowerCase()));
@@ -82,6 +83,7 @@ export function resolve(input,{actions=[],preferredAction,pinned=[],bookmarks=[]
   const preferred=actions.find(a=>a.id===preferredAction)||actions[0];
   search(preferred,q,60);
   for(const a of actions)if(a!==preferred&&a.pattern==='always')search(a,q,39);
-  results.sort((a,b)=>(b.score+Math.min(20,usage[b.id]||0))-(a.score+Math.min(20,usage[a.id]||0)));
+  const rank=r=>r.score+Math.min(20,usage[r.id]||0)+preferenceBoost(r,history,queryHash,now);
+  results.sort((a,b)=>rank(b)-rank(a));
   const seen=new Set();return results.filter(r=>{const key=r.url||r.fill;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
 }

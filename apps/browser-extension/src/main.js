@@ -1,3 +1,4 @@
+import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
 import {createLinkService} from './link-service.mjs';
 import {mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
@@ -47,7 +48,9 @@ let suggestions=[], selectedSuggestion=0;
 const appStorage=await chrome.storage.local.get(['protocolApps','removedProtocolApps']);
 let removedProtocolApps=Array.isArray(appStorage.removedProtocolApps)?appStorage.removedProtocolApps:[];
 let protocolApps=catalogApps(appStorage.protocolApps,removedProtocolApps);
-let usage={};
+let usage={},history=[],historyQueue=Promise.resolve(),activeHash='',hashInput='';
+try{const saved=(await chrome.storage.local.get(HISTORY_KEY))[HISTORY_KEY];if(Array.isArray(saved))history=saved.filter(e=>e&&typeof e.query==='string'&&typeof e.target==='string'&&Number.isFinite(e.weight)&&Number.isFinite(e.updated));}catch{}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes[HISTORY_KEY]){const value=changes[HISTORY_KEY].newValue;history=Array.isArray(value)?value.filter(e=>e&&Number.isFinite(e.weight)&&Number.isFinite(e.updated)):[];}});
 try { usage=(await chrome.storage.local.get('launcherUsage')).launcherUsage||{}; } catch {}
 function closeSuggestions(){
   $('#suggestions').hidden=true; $('#search-input').setAttribute('aria-expanded','false'); $('#search-input').removeAttribute('aria-activedescendant');
@@ -71,11 +74,18 @@ function launch(item,newTab=false){
     resetLauncher();window.location.assign(url);return;
   }
   if(!item.url)return;
+  const query=$('#search-input').value;
+  if(candidateKey(item))historyQueue=historyQueue.catch(console.warn).then(async()=>{
+    const key=await queryKey(query);
+    const stored=(await chrome.storage.local.get(HISTORY_KEY))[HISTORY_KEY];
+    history=recordChoice(Array.isArray(stored)?stored:[],key,item);
+    await chrome.storage.local.set({[HISTORY_KEY]:history});
+  }).catch(console.warn);
   usage[item.id]=(usage[item.id]||0)+1;
   // Record action frequency only; never persist typed queries or visited URLs here.
   if(item.kind==='search')chrome.storage.local.set({launcherUsage:Object.fromEntries(state.actions.map(a=>[a.id,usage[a.id]||0]))}).catch(console.warn);
   resetLauncher();
-  if(newTab)window.open(item.url,'_blank','noopener,noreferrer');else window.location.assign(item.url);
+  if(newTab)window.open(item.url,'_blank','noopener,noreferrer');else historyQueue.finally(()=>window.location.assign(item.url));
 }
 function renderActions() {
   const root = $('#engines'); root.replaceChildren();
@@ -88,7 +98,8 @@ function renderActions() {
 }
 function updateHint(){
   const input=$('#search-input'), root=$('#suggestions');
-  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:links.bookmarkSites,topSites:links.topSites,usage,protocolApps});
+  if(hashInput!==input.value){hashInput=input.value;activeHash='';const requested=hashInput;queryKey(requested).then(key=>{if(input.value===requested&&hashInput===requested){activeHash=key;updateHint();}}).catch(console.warn);}
+  suggestions=resolve(input.value,{actions:state.actions,preferredAction:state.preferredAction,pinned:state.pinned,bookmarks:links.bookmarkSites,topSites:links.topSites,usage,protocolApps,history,queryHash:activeHash});
   selectedSuggestion=0;root.replaceChildren();
   $('#search-hint').textContent='↑ ↓ Select · Tab Complete · Enter Open · Ctrl+Enter New tab · Esc Close';
   if(!suggestions.length||document.activeElement!==input){closeSuggestions();return;}
