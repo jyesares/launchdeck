@@ -1,5 +1,6 @@
+import {createColorPicker} from './ui/index.mjs';
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
-import {palette,normalizeColor,resultAppearance} from './launcher-appearance.mjs';
+import {normalizeColor,resultAppearance} from './launcher-appearance.mjs';
 import {createLinkService} from './link-service.mjs';
 import {createLauncherProviders} from './launcher-providers.mjs';
 import {createWidgetData} from './widget-data.mjs';
@@ -157,11 +158,9 @@ function showModal(title, inputFields, save, nested=false) {
   for (const field of inputFields) {
     const label = el('label','field'); label.append(el('span','',field.label));
     if(field.key==='color'){
-      const swatches=el('div','action-swatches'),picker=el('input');picker.type='color';picker.name=field.key;picker.value=normalizeColor(field.value);picker.setAttribute('aria-label','Custom accent color');
       const preview=el('div','action-color-preview','Search · Example query');
-      const refresh=()=>{preview.style.color=picker.value;for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.dataset.color===picker.value));};
-      for(const color of palette){const b=el('button','action-swatch');b.type='button';b.dataset.color=color;b.style.background=color;b.setAttribute('aria-label',color);b.onclick=()=>{picker.value=color;refresh();};swatches.append(b);}
-      picker.addEventListener('input',refresh);label.append(swatches,picker,preview);root.append(label);refresh();continue;
+      const picker=createColorPicker({name:field.key,value:field.value,onChange:color=>{preview.style.color=color;}});
+      preview.style.color=normalizeColor(field.value);label.append(picker.root,preview);root.append(label);continue;
     }
     if(field.options){
       const group=el('fieldset','pattern-group');
