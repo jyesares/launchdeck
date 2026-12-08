@@ -6,6 +6,10 @@ export function notesLauncher({state,persist,id,reveal,root,getStorageMode}){
  },open(noteId){
   const note=state.notes.find(n=>n.id===noteId);if(!note)return;
   if(reveal()){root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));return;}
+  openNoteDialog({note,persist,getStorageMode,onClose:()=>root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}))});
+ }};
+}
+export function openNoteDialog({note,persist,getStorageMode,onClose=()=>{}}){
   const dialog=document.createElement('dialog');dialog.className='notes-explorer';
   dialog.setAttribute('aria-label','Edit note');
   const heading=document.createElement('h2');heading.textContent='Edit note';
@@ -15,7 +19,6 @@ export function notesLauncher({state,persist,id,reveal,root,getStorageMode}){
   const footer=document.createElement('div');footer.className='notes-explorer-footer';footer.append(close);
   const flush=()=>editor.flush();
   window.addEventListener('pagehide',flush);
-  dialog.addEventListener('close',()=>{flush();window.removeEventListener('pagehide',flush);dialog.remove();root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));});
+  dialog.addEventListener('close',()=>{flush();window.removeEventListener('pagehide',flush);dialog.remove();onClose();});
   dialog.append(heading,host,footer);document.body.append(dialog);editor.render();dialog.showModal();editor.focus();
- }};
 }
