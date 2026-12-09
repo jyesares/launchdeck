@@ -29,6 +29,9 @@ let state = result.state;
 let storageMode = result.mode;
 let saveQueue = Promise.resolve();
 let persistedBaseline = structuredClone(state);
+let pendingSaves=0,remoteNoticeTimer;
+function showRemoteNotice(){const node=$('#storage-status');node.title='Storage changed in another tab or device. Reload to see the latest saved data.';if(document.querySelector('#sync-refresh'))return;const button=document.createElement('button');button.id='sync-refresh';button.className='subtle';button.textContent='Refresh changes';button.onclick=async()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();await new Promise(resolve=>setTimeout(resolve,450));await saveQueue;if(storageMode!=='sync'){window.alert('Local changes are not synchronized yet. Refresh postponed.');return;}location.reload();};node.after(button);}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='sync'||!Object.keys(changes).some(k=>k.startsWith('launchdeck.v2.')))return;clearTimeout(remoteNoticeTimer);if(pendingSaves)return;remoteNoticeTimer=setTimeout(()=>{if(!pendingSaves)showRemoteNotice();},300);});
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
 const displayHost = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -45,7 +48,8 @@ const status = async mode => {
 status(storageMode);
 function persist() {
   const snapshot = structuredClone(state);
-  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot,persistedBaseline); if(storageMode==='sync')persistedBaseline=snapshot; status(storageMode); });
+  pendingSaves++;
+  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot,persistedBaseline); if(storageMode==='sync')persistedBaseline=snapshot; status(storageMode); }).finally(()=>{pendingSaves--;});
   return saveQueue;
 }
 const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});
