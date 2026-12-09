@@ -12,3 +12,5 @@ export {createColorPicker} from './color-picker.mjs';
 export {iconMarkup} from './icons.mjs';
 
 export {createActionMenu,createCollectionTabs} from './navigation.mjs';
+
+export {createHoverPreview} from './hover-preview.mjs';
