@@ -1,6 +1,7 @@
 import {normalizeWidgetData} from './widget-data.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {normalizeLayout} from './widget-layout.mjs';
+import {normalizeRetention} from './widgets/notes/model.mjs';
 const KEY = 'launchdeck.v1';
 
 const DEFAULT_ACTIONS = [
@@ -19,6 +20,7 @@ export function normalize(raw) {
     layout: normalizeLayout(obj.layout),
     ...(Array.isArray(obj.workspaces)?{workspaces:normalizeWorkspaces(obj.workspaces,obj.layout)}:{}),
     ...(Array.isArray(obj.widgetData)?{widgetData:normalizeWidgetData(obj.widgetData)}:{}),
+    noteTrashRetention: normalizeRetention(obj.noteTrashRetention),
     preferredAction: typeof obj.preferredAction === 'string' ? obj.preferredAction : 'google',
   };
 }
@@ -48,7 +50,7 @@ export function encode(state){
     }
   }
   // Order metadata can itself exceed a single item; split by collection and page.
-  const meta={version:2,preferredAction:data.preferredAction,layout:data.layout,...(data.workspaces?{workspaces:data.workspaces}:{}),pages:{}};
+  const meta={version:2,noteTrashRetention:data.noteTrashRetention,preferredAction:data.preferredAction,layout:data.layout,...(data.workspaces?{workspaces:data.workspaces}:{}),pages:{}};
   for(const group of groups){
     let page=[],i=0;
     const flush=()=>{records[PREFIX+'order.'+group+'.'+i++]=page;page=[];};
@@ -59,7 +61,7 @@ export function encode(state){
 }
 export function decode(records){
   const meta=records[META];if(meta?.version!==2)throw Error('Missing storage metadata');
-  const state={preferredAction:meta.preferredAction,layout:meta.layout,workspaces:meta.workspaces};
+  const state={noteTrashRetention:meta.noteTrashRetention,preferredAction:meta.preferredAction,layout:meta.layout,workspaces:meta.workspaces};
   for(const group of groups){
     if(group==='widgetData'&&!meta.pages[group])continue;
     state[group]=[];
