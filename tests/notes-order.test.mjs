@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reorderNotes} from '../apps/browser-extension/src/widgets/notes/model.mjs';
+test('reorder preserves other groups',()=>{const notes=[{id:'a'},{id:'p',pinned:true},{id:'b'},{id:'x',archived:true}];assert.equal(reorderNotes(notes,['b','a']),true);assert.deepEqual(notes.map(n=>n.id),['b','p','a','x']);assert.equal(reorderNotes(notes,['p','a']),false);});

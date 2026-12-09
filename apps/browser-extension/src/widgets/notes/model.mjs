@@ -10,3 +10,5 @@ export function changeNote(notes,note,action,id,now=Date.now()){
  default:return null;
  }return note;
 }
+
+export function reorderNotes(notes,ids){const group=notes.filter(n=>ids.includes(n.id));if(group.length!==ids.length||new Set(ids).size!==ids.length||group.some(n=>noteCollection(n)!=='active'||!!n.pinned!==!!group[0].pinned))return false;const byId=new Map(group.map(n=>[n.id,n]));let index=0;for(let i=0;i<notes.length;i++)if(byId.has(notes[i].id))notes[i]=byId.get(ids[index++]);return true;}
