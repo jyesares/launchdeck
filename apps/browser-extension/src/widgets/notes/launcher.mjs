@@ -2,10 +2,11 @@ import {changeNote} from './model.mjs';
 import {mountNoteEditor,bindNoteEditor} from './editor.mjs';
 export function notesLauncher({state,persist,id,reveal,root,getStorageMode}){
  return {label:'Note',color:'#79d9a8',search(query){
-  const q=query.trim().toLowerCase();if(!q)return [];
+  const raw=query.trim(),q=raw.toLowerCase();if(!q)return [];
+  const command=raw.match(/^@?note\s+(.+)$/i);if(command){const title=command[1].trim();if(title)return [{id:'create:'+title,title:'Create note · '+title,detail:'Open a new note',score:180}];}
   return state.notes.filter(n=>!n.archived&&!n.deletedAt&&(n.title+' '+n.body+' '+(n.tags||[]).join(' ')).toLowerCase().includes(q)).map(n=>({id:n.id,title:n.title||'Untitled',detail:n.body.slice(0,120),score:n.title.toLowerCase().includes(q)?125:95}));
  },open(noteId){
-  const note=state.notes.find(n=>n.id===noteId);if(!note)return;
+  let note;if(noteId.startsWith('create:')){const title=noteId.slice(7).trim();if(!title)return;note={id:id(),title,body:''};state.notes.push(note);persist();noteId=note.id;}else note=state.notes.find(n=>n.id===noteId&&!n.archived&&!n.deletedAt);if(!note)return;
   if(reveal()){root.dispatchEvent(new CustomEvent('open-note',{detail:noteId}));return;}
   openNoteDialog({note,state,id,persist,getStorageMode,onClose:()=>{}});
  }};
