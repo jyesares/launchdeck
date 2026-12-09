@@ -9,7 +9,8 @@ export function mergeStateChanges(before,after,remote){
   const map=items=>new Map((items||[]).map((item,i)=>[identity(item,i),item]));
   const old=map(before[key]),next=map(after[key]),latest=map(remote[key]);
   for(const [id,item] of old)if(!next.has(id))latest.delete(id);
-  for(const [id,item] of next)if(!old.has(id)||!equal(old.get(id),item))latest.set(id,structuredClone(item));
+  // A record deleted remotely since the baseline must not be resurrected by a stale edit.
+  for(const [id,item] of next)if(!old.has(id)||(latest.has(id)&&!equal(old.get(id),item)))latest.set(id,structuredClone(item));
   const oldOrder=[...old.keys()].filter(id=>next.has(id)),newOrder=[...next.keys()].filter(id=>old.has(id));
   const order=equal(oldOrder,newOrder)?[...latest.keys()]:[...next.keys(),...latest.keys()].filter((id,i,all)=>all.indexOf(id)===i);
   result[key]=order.filter(id=>latest.has(id)).map(id=>latest.get(id));
