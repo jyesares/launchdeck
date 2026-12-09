@@ -28,7 +28,7 @@ const result = await loadState();
 let state = result.state;
 let storageMode = result.mode;
 let saveQueue = Promise.resolve();
-let persistedBaseline = structuredClone(state);
+let persistedBaseline = structuredClone(result.baseline??state);
 let pendingSaves=0,remoteNoticeTimer,remoteChecking=false,remoteAgain=false;
 const sameState=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function safeToRefresh(){return storageMode==='sync'&&!pendingSaves&&sameState(state,persistedBaseline)&&!document.querySelector('dialog[open],.pointer-sorting,.note-editor-host:not([hidden]) :focus')&&[document.body,document.documentElement,null].includes(document.activeElement);}
