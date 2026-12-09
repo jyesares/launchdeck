@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalize,encode,decode,plan,mergeNoteTombstones} from '../apps/browser-extension/src/storage-v2.mjs';
+const note={id:'a',title:'A',body:'secret'},marker={id:'a',deletedAt:123};
+test('deleted note content is excluded and marker survives encoding',()=>{const state=decode(encode({notes:[note],noteTombstones:[marker]}));assert.deepEqual(state.notes,[]);assert.deepEqual(state.noteTombstones,[marker]);});
+test('stale snapshots cannot remove independent deletion keys',()=>{const old=encode({noteTombstones:[marker]});assert.ok(!plan(encode({notes:[note]}),old).remove.some(k=>k.includes('note-deleted.')));assert.deepEqual(normalize({notes:[note],noteTombstones:mergeNoteTombstones([marker],[{id:'a',deletedAt:100}])}).notes,[]);});
