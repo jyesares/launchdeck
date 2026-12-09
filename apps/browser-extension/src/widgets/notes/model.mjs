@@ -20,3 +20,5 @@ export function remainingTrashDays(note,days=DEFAULT_RETENTION,now=Date.now()){d
 export function expiredTrashIds(notes,days=DEFAULT_RETENTION,now=Date.now()){return notes.filter(note=>remainingTrashDays(note,days,now)===0).map(note=>note.id);}
 
 export function purgeNote(state,note,now=Date.now()){if(!state.notes.includes(note)||noteCollection(note)!=='trash')return null;state.noteTombstones=[...(state.noteTombstones||[]).filter(n=>n.id!==note.id),{id:note.id,deletedAt:now}];state.notes.splice(state.notes.indexOf(note),1);return note;}
+
+export function deleteNote(state,note,now=Date.now()){if(!state.notes.includes(note))return null;state.noteTombstones=[...(state.noteTombstones||[]).filter(n=>n.id!==note.id),{id:note.id,deletedAt:now}];state.notes.splice(state.notes.indexOf(note),1);return note;}
