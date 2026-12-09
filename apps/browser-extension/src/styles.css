@@ -514,3 +514,5 @@ dialog .pattern-choice input[type=radio]:checked::after{content:'';width:8px;hei
 .ui-hover-preview{position:fixed;z-index:2147483645;box-sizing:border-box;width:360px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);padding:10px;background:#202b3b;color:#e5edf7;border:1px solid #506580;border-radius:12px;box-shadow:0 12px 32px #080d1699;overflow:auto;scrollbar-width:thin}.note-hover-content{display:flex;flex-direction:column;gap:8px}.note-hover-heading{border-left:3px solid var(--note-accent);padding:6px 9px;border-bottom:1px solid #50658055;overflow-wrap:anywhere}.note-hover-body{flex:none;max-height:min(50vh,420px);overflow:auto;font-size:13px;line-height:1.55}.note-hover-content .note-card-tags{padding:3px}
 
 .note-card.note-drag-source{opacity:.35}.notes-collection .note-card{touch-action:pan-y}.pointer-sorting .ui-hover-preview{display:none}
+
+.notes-trash-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:4px 0}.notes-trash-bar[hidden]{display:none}.notes-trash-bar .muted{flex:1}.notes-trash-bar button{font-size:12px}

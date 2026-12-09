@@ -1,4 +1,4 @@
-import {changeNote} from './model.mjs';
+import {changeNote,purgeNote} from './model.mjs';
 import {mountNoteEditor,bindNoteEditor} from './editor.mjs';
 export function notesLauncher({state,persist,id,reveal,root,getStorageMode}){
  return {label:'Note',color:'#79d9a8',search(query){
@@ -16,7 +16,7 @@ export function openNoteDialog({note,state,id,persist,getStorageMode,onClose=()=
   dialog.setAttribute('aria-label','Edit note');
   const heading=document.createElement('h2');heading.textContent='Edit note';
   const host=mountNoteEditor(document.createElement('div'));
-  const editor=bindNoteEditor(host,{getNote:()=>note,persist,getStorageMode,onAction:state?action=>{editor.flush();if(action==='purge'&&!window.confirm('Permanently delete this note?'))return;const result=changeNote(state.notes,note,action,id);if(!result)return;persist();if(action==='duplicate'){note=result;editor.render();}else dialog.close();}:undefined});
+  const editor=bindNoteEditor(host,{getNote:()=>note,persist,getStorageMode,onAction:state?action=>{editor.flush();if(action==='purge'&&!window.confirm('Permanently delete this note?'))return;const result=action==='purge'?purgeNote(state,note):changeNote(state.notes,note,action,id);if(!result)return;persist();if(action==='duplicate'){note=result;editor.render();}else dialog.close();}:undefined});
   const close=document.createElement('button');close.textContent='Close';close.className='subtle';close.type='button';close.onclick=()=>dialog.close();
   const footer=document.createElement('div');footer.className='notes-explorer-footer';footer.append(close);
   const flush=()=>editor.flush();

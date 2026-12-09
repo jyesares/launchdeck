@@ -18,3 +18,5 @@ export const DEFAULT_RETENTION=30;
 export function normalizeRetention(value){return RETENTION_OPTIONS.includes(value)?value:DEFAULT_RETENTION;}
 export function remainingTrashDays(note,days=DEFAULT_RETENTION,now=Date.now()){days=normalizeRetention(days);if(days===null||!Number.isFinite(note.deletedAt)||note.deletedAt<=0||note.deletedAt>now)return null;return Math.max(0,Math.ceil((note.deletedAt+days*86400000-now)/86400000));}
 export function expiredTrashIds(notes,days=DEFAULT_RETENTION,now=Date.now()){return notes.filter(note=>remainingTrashDays(note,days,now)===0).map(note=>note.id);}
+
+export function purgeNote(state,note,now=Date.now()){if(!state.notes.includes(note)||noteCollection(note)!=='trash')return null;state.noteTombstones=[...(state.noteTombstones||[]).filter(n=>n.id!==note.id),{id:note.id,deletedAt:now}];state.notes.splice(state.notes.indexOf(note),1);return note;}

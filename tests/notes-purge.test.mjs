@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {purgeNote} from '../apps/browser-extension/src/widgets/notes/model.mjs';
+test('purge records only id and deletion time and protects active notes',()=>{const a={id:'a',body:'private',deletedAt:1},b={id:'b'},state={notes:[a,b]};assert.equal(purgeNote(state,b,2),null);purgeNote(state,a,2);assert.deepEqual(state.notes,[b]);assert.deepEqual(state.noteTombstones,[{id:'a',deletedAt:2}]);});
