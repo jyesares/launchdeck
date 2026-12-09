@@ -117,9 +117,10 @@ export function createStorage(api){
     try{
       const s=await sync.get(null);
       if(s[META]){
-        const state=decode(s);try{if(l[BACKUP])await local.set({[PREFIX+'previous-backup']:l[BACKUP]});await local.set({[BACKUP]:state});}catch{}
+        const state=decode(s);try{if(l[BACKUP]&&JSON.stringify(normalize(l[BACKUP]))!==JSON.stringify(state))await local.set({[PREFIX+'previous-backup']:l[BACKUP]});await local.set({[BACKUP]:state});}catch{}
         return {state,mode:'sync'};
       }
+      if(!l[BACKUP]&&s[KEY]&&typeof s[KEY]==='object'&&!Array.isArray(s[KEY])&&!Object.keys(s).some(k=>k.startsWith(PREFIX))){const state=normalize(s[KEY]);return {state,mode:await saveState(state)};}
       const state=normalize(l[BACKUP]??s[KEY]??l[KEY]);
       // Missing metadata may be transient during browser sync startup. Never publish defaults on read.
       return {state,mode:'local'};
