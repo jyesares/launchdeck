@@ -7,7 +7,7 @@ import {createWidgetData} from './widget-data.mjs';
 import {widgets,mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
-import { loadState, saveState, storageUsage } from './storage.js';
+import { loadState, saveState, storageUsage, readSyncedState } from './storage.js';
 import {catalogApps,normalizeApps} from './protocol-apps.mjs';
 import { parseAliases, resolve, externalUrl, expandExternal, templateExample, customStaticUrl, approvedAppUrl, approvedLaunch } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
@@ -29,9 +29,14 @@ let state = result.state;
 let storageMode = result.mode;
 let saveQueue = Promise.resolve();
 let persistedBaseline = structuredClone(state);
-let pendingSaves=0,remoteNoticeTimer;
-function showRemoteNotice(){const node=$('#storage-status');node.title='Storage changed in another tab or device. Reload to see the latest saved data.';if(document.querySelector('#sync-refresh'))return;const button=document.createElement('button');button.id='sync-refresh';button.className='subtle';button.textContent='Refresh changes';button.onclick=async()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();await new Promise(resolve=>setTimeout(resolve,450));await saveQueue;if(storageMode!=='sync'){window.alert('Local changes are not synchronized yet. Refresh postponed.');return;}location.reload();};node.after(button);}
-chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='sync'||!Object.keys(changes).some(k=>k.startsWith('launchdeck.v2.')))return;clearTimeout(remoteNoticeTimer);if(pendingSaves)return;remoteNoticeTimer=setTimeout(()=>{if(!pendingSaves)showRemoteNotice();},300);});
+let pendingSaves=0,remoteNoticeTimer,remoteChecking=false,remoteAgain=false;
+const sameState=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function safeToRefresh(){return storageMode==='sync'&&!pendingSaves&&sameState(state,persistedBaseline)&&!document.querySelector('dialog[open],.pointer-sorting,.note-editor-host:not([hidden]) :focus')&&[document.body,document.documentElement,null].includes(document.activeElement);}
+function showRemoteNotice(){const node=$('#storage-status');if(document.querySelector('#sync-refresh'))return;const button=document.createElement('button');button.id='sync-refresh';button.className='subtle';button.textContent='Refresh changes';button.onclick=async()=>{await saveQueue;if(storageMode!=='sync'||pendingSaves||!sameState(state,persistedBaseline)){window.alert('Finish saving local changes before refreshing.');return;}location.reload();};node.after(button);}
+function scheduleRemoteCheck(){clearTimeout(remoteNoticeTimer);remoteNoticeTimer=setTimeout(checkRemote,450);}
+async function checkRemote(){if(remoteChecking){remoteAgain=true;return;}if(pendingSaves){scheduleRemoteCheck();return;}remoteChecking=true;try{const remote=await readSyncedState();if(!remote||sameState(remote,state)){document.querySelector('#sync-refresh')?.remove();return;}if(safeToRefresh()&&document.visibilityState==='hidden'){location.reload();return;}showRemoteNotice();}catch{showRemoteNotice();}finally{remoteChecking=false;if(remoteAgain){remoteAgain=false;scheduleRemoteCheck();}}}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='sync'&&Object.keys(changes).some(k=>k.startsWith('launchdeck.v2.')))scheduleRemoteCheck();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&document.querySelector('#sync-refresh'))scheduleRemoteCheck();});
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
 const displayHost = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -49,7 +54,7 @@ status(storageMode);
 function persist() {
   const snapshot = structuredClone(state);
   pendingSaves++;
-  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot,persistedBaseline); if(storageMode==='sync')persistedBaseline=snapshot; status(storageMode); }).finally(()=>{pendingSaves--;});
+  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot,persistedBaseline); if(storageMode==='sync')persistedBaseline=snapshot; status(storageMode); scheduleRemoteCheck(); }).finally(()=>{pendingSaves--;});
   return saveQueue;
 }
 const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});

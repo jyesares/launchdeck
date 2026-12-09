@@ -125,11 +125,12 @@ export function createStorage(api){
       const backup=l[BACKUP]??l[KEY];return {state:normalize(backup),mode:backup?'local':'memory'};
     }
   }
+  async function readSyncedState(){const records=await sync.get(null);return records[META]?decode(records):null;}
   async function storageUsage(){
     const result={sync:null,local:null,limit:sync.QUOTA_BYTES??102400};
     try{result.sync=await sync.getBytesInUse(null);}catch{}
     try{result.local=await local.getBytesInUse(null);}catch{}
     return result;
   }
-  return {loadState,saveState,storageUsage};
+  return {loadState,saveState,storageUsage,readSyncedState};
 }
