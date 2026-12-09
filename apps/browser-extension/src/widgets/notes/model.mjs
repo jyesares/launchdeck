@@ -12,3 +12,9 @@ export function changeNote(notes,note,action,id,now=Date.now()){
 }
 
 export function reorderNotes(notes,ids){const group=notes.filter(n=>ids.includes(n.id));if(group.length!==ids.length||new Set(ids).size!==ids.length||group.some(n=>noteCollection(n)!=='active'||!!n.pinned!==!!group[0].pinned))return false;const byId=new Map(group.map(n=>[n.id,n]));let index=0;for(let i=0;i<notes.length;i++)if(byId.has(notes[i].id))notes[i]=byId.get(ids[index++]);return true;}
+
+export const RETENTION_OPTIONS=[7,15,30,90,null];
+export const DEFAULT_RETENTION=30;
+export function normalizeRetention(value){return RETENTION_OPTIONS.includes(value)?value:DEFAULT_RETENTION;}
+export function remainingTrashDays(note,days=DEFAULT_RETENTION,now=Date.now()){days=normalizeRetention(days);if(days===null||!Number.isFinite(note.deletedAt)||note.deletedAt<=0||note.deletedAt>now)return null;return Math.max(0,Math.ceil((note.deletedAt+days*86400000-now)/86400000));}
+export function expiredTrashIds(notes,days=DEFAULT_RETENTION,now=Date.now()){return notes.filter(note=>remainingTrashDays(note,days,now)===0).map(note=>note.id);}
