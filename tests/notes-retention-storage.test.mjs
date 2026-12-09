@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalize,encode,decode,META} from '../apps/browser-extension/src/storage-v2.mjs';
+test('retention survives sync encoding including disabled cleanup',()=>{for(const value of [7,15,30,90,null])assert.equal(decode(encode({noteTrashRetention:value})).noteTrashRetention,value);});
+test('legacy and invalid preferences default to thirty days',()=>{const records=encode({});delete records[META].noteTrashRetention;assert.equal(decode(records).noteTrashRetention,30);assert.equal(normalize({noteTrashRetention:-1}).noteTrashRetention,30);});
