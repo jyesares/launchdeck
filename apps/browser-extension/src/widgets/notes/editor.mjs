@@ -20,13 +20,13 @@ export function bindNoteEditor(host,{getNote,persist,getStorageMode=()=> 'local'
  tags.oninput=()=>{const note=getNote();if(!note)return;note.tags=parseTags(tags.value);onMetadata();schedule();};
  tags.onblur=()=>{tags.value=(getNote()?.tags||[]).join(', ');};
  function updateCount(){const text=body.value.trim();count.textContent=text?text.split(/\s+/).length+' words':'';}
- function render(){const note=getNote();title.value=note?.title||'';body.value=note?.body||'';title.disabled=body.disabled=remove.disabled=!note;remove.hidden=!onAction||noteCollection(note||{})==='trash';actions.root.hidden=!onAction;actions.setItems((noteCollection(note||{})==='trash'?[['restore','Restore','restore'],['purge','Delete permanently','trash']]:noteCollection(note||{})==='archive'?[['restore','Restore','restore'],['duplicate','Duplicate','copy']]:[['duplicate','Duplicate','copy'],['archive','Archive','archive']]).map(([value,label,icon])=>({value,label,icon,danger:value==='purge'})));actions.setDisabled(!note);pin.disabled=!note;color.setDisabled(!note);pin.setAttribute('aria-pressed',String(!!note?.pinned));color.setValue(note?.color||'#506580');body.placeholder=note?'Capture a thought…':'Create a note to get started.';status.textContent=note?'Autosave':'';tags.value=(note?.tags||[]).join(', ');tags.disabled=!note;previewing=false;showPreview();updateCount();}
+ function render(){const note=getNote();title.value=note?.title||'';body.value=note?.body||'';title.disabled=body.disabled=remove.disabled=!note;remove.hidden=!onAction;actions.root.hidden=!onAction;actions.setItems((noteCollection(note||{})==='archive'?[['restore','Restore','restore'],['duplicate','Duplicate','copy']]:[['duplicate','Duplicate','copy'],['archive','Archive','archive']]).map(([value,label,icon])=>({value,label,icon,danger:value==='purge'})));actions.setDisabled(!note);pin.disabled=!note;color.setDisabled(!note);pin.setAttribute('aria-pressed',String(!!note?.pinned));color.setValue(note?.color||'#506580');body.placeholder=note?'Capture a thought…':'Create a note to get started.';status.textContent=note?'Autosave':'';tags.value=(note?.tags||[]).join(', ');tags.disabled=!note;previewing=false;showPreview();updateCount();}
  async function flush(){if(!timer)return;clearTimeout(timer);timer=null;const current=++revision;try{await persist();if(current===revision)status.textContent=getStorageMode()==='memory'?'Not saved':'Saved';}catch{if(current===revision)status.textContent='Not saved';}}
  function schedule(){revision++;status.textContent='Saving…';clearTimeout(timer);timer=setTimeout(flush,350);}
  title.oninput=()=>{const note=getNote();if(!note)return;note.title=title.value;onTitle();schedule();};
  body.oninput=()=>{const note=getNote();if(!note)return;note.body=body.value;updateCount();schedule();};
  pin.onclick=()=>{const note=getNote();if(!note)return;note.pinned=!note.pinned;pin.setAttribute('aria-pressed',String(note.pinned));onMetadata();schedule();};
 
- remove.onclick=()=>onAction?.('trash');
+ remove.onclick=()=>onAction?.('delete');
  return {render,flush,focus:()=>body.focus(),focusTitle:()=>{title.focus();title.select();}};
 }
