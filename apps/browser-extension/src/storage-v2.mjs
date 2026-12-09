@@ -36,6 +36,7 @@ const TOMBSTONE=PREFIX+'note-deleted.';
 function readTombstones(records){return mergeNoteTombstones(Object.entries(records).filter(([k])=>k.startsWith(TOMBSTONE)).map(([,v])=>v));}
 export const BACKUP=PREFIX+'backup';
 export const PENDING=PREFIX+'pending';
+const BASELINE=PREFIX+'pending-baseline';
 const groups=['pinned','notes','tasks','actions','widgetData'];
 export const bytes=(key,value)=>new TextEncoder().encode(key+JSON.stringify(value)).length;
 export function encode(state){
@@ -93,7 +94,7 @@ export function createStorage(api){
   const local=api.local,sync=api.sync;
   async function saveState(state,baseline){
     let data=normalize(state);
-    try{await local.set({[BACKUP]:data,[PENDING]:true});}catch{return 'memory';}
+    try{await local.set({[BACKUP]:data,[PENDING]:true,...(baseline?{[BASELINE]:normalize(baseline)}:{})});}catch{return 'memory';}
     try{
       const existing=await sync.get(null);
       if(baseline&&existing[META])data=normalize(mergeStateChanges(normalize(baseline),data,decode(existing)));
@@ -106,12 +107,12 @@ export function createStorage(api){
       if(changes.remove.length)await sync.remove(changes.remove);
       // Retain legacy local data for recovery; release the old sync key only after v2 succeeds.
       if(Object.hasOwn(existing,KEY))await sync.remove(KEY);
-      await local.remove(PENDING);return 'sync';
+      await local.remove([PENDING,BASELINE]);return 'sync';
     }catch(error){console.warn('Sync unavailable; local backup retained',error);return 'local';}
   }
   async function loadState(){
-    let l={};try{l=await local.get([BACKUP,PENDING,KEY,KEY+'.fallback']);}catch{}
-    if(l[PENDING]&&l[BACKUP]){let state=normalize(l[BACKUP]);try{state=normalize({...state,noteTombstones:mergeNoteTombstones(state.noteTombstones,readTombstones(await sync.get(null)))});await local.set({[BACKUP]:state});}catch{}return {state,mode:'local'};}
+    let l={};try{l=await local.get([BACKUP,PENDING,BASELINE,KEY,KEY+'.fallback']);}catch{}
+    if(l[PENDING]&&l[BACKUP]){let state=normalize(l[BACKUP]);try{state=normalize({...state,noteTombstones:mergeNoteTombstones(state.noteTombstones,readTombstones(await sync.get(null)))});await local.set({[BACKUP]:state});}catch{}return {state,mode:'local',baseline:l[BASELINE]?normalize(l[BASELINE]):undefined};}
     if(!l[BACKUP]&&l[KEY+'.fallback']&&l[KEY]){const state=normalize(l[KEY]);return {state,mode:await saveState(state)};}
     try{
       const s=await sync.get(null);
