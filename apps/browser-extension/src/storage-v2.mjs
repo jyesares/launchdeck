@@ -10,11 +10,14 @@ const DEFAULT_ACTIONS = [
   { id: 'npm', name: 'npm', alias: 'npm', template: 'https://www.npmjs.com/search?q=%s' },
 ];
 
+export function mergeNoteTombstones(...lists){const merged=new Map();for(const list of lists)for(const item of Array.isArray(list)?list:[]){if(typeof item?.id!=='string'||!item.id||!Number.isFinite(item.deletedAt)||item.deletedAt<=0)continue;merged.set(item.id,Math.max(merged.get(item.id)||0,item.deletedAt));}return [...merged].map(([id,deletedAt])=>({id,deletedAt}));}
 export function normalize(raw) {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const noteTombstones=mergeNoteTombstones(obj.noteTombstones),removed=new Set(noteTombstones.map(n=>n.id));
   return {
+    ...(noteTombstones.length?{noteTombstones}:{}),
     pinned: Array.isArray(obj.pinned) ? obj.pinned.filter(p => p && typeof p.url === 'string').slice(0, 60) : [],
-    notes: Array.isArray(obj.notes) ? obj.notes.filter(n => n && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.body === 'string') : typeof obj.note === 'string' && obj.note.length ? [{id:'legacy-note',title:'Quick note',body:obj.note}] : [],
+    notes: Array.isArray(obj.notes) ? obj.notes.filter(n => n && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.body === 'string' && !removed.has(n.id)) : typeof obj.note === 'string' && obj.note.length && !removed.has('legacy-note') ? [{id:'legacy-note',title:'Quick note',body:obj.note}] : [],
     tasks: Array.isArray(obj.tasks) ? obj.tasks.filter(t => t && typeof t.title === 'string').slice(0, 200) : [],
     actions: Array.isArray(obj.actions) && obj.actions.length ? obj.actions.filter(a => a && typeof a.template === 'string') : DEFAULT_ACTIONS.map(a => ({ ...a })),
     layout: normalizeLayout(obj.layout),
@@ -28,6 +31,8 @@ export function normalize(raw) {
 
 export const PREFIX='launchdeck.v2.';
 export const META=PREFIX+'meta';
+const TOMBSTONE=PREFIX+'note-deleted.';
+function readTombstones(records){return mergeNoteTombstones(Object.entries(records).filter(([k])=>k.startsWith(TOMBSTONE)).map(([,v])=>v));}
 export const BACKUP=PREFIX+'backup';
 export const PENDING=PREFIX+'pending';
 const groups=['pinned','notes','tasks','actions','widgetData'];
@@ -57,11 +62,12 @@ export function encode(state){
     for(const keys of order[group]){if(bytes(PREFIX+'order.'+group+'.'+i,[...page,keys])>8192&&page.length)flush();page.push(keys);}
     if(page.length)flush();meta.pages[group]=i;
   }
+  for(const item of data.noteTombstones??[])records[TOMBSTONE+encodeURIComponent(item.id)]=item;
   records[META]=meta;return records;
 }
 export function decode(records){
   const meta=records[META];if(meta?.version!==2)throw Error('Missing storage metadata');
-  const state={noteTrashRetention:meta.noteTrashRetention,preferredAction:meta.preferredAction,layout:meta.layout,workspaces:meta.workspaces};
+  const state={noteTombstones:readTombstones(records),noteTrashRetention:meta.noteTrashRetention,preferredAction:meta.preferredAction,layout:meta.layout,workspaces:meta.workspaces};
   for(const group of groups){
     if(group==='widgetData'&&!meta.pages[group])continue;
     state[group]=[];
@@ -77,17 +83,21 @@ export function decode(records){
 }
 export function plan(records,existing,limits={total:102400,item:8192,keys:512}){
   const foreign=Object.fromEntries(Object.entries(existing).filter(([k])=>!k.startsWith(PREFIX)));
-  const combined={...foreign,...records};
+  const retained=Object.fromEntries(Object.entries(existing).filter(([k])=>k.startsWith(TOMBSTONE)));
+  const combined={...foreign,...retained,...records};
   if(Object.keys(combined).length>limits.keys||Object.entries(combined).reduce((n,[k,v])=>n+bytes(k,v),0)>limits.total||Object.entries(records).some(([k,v])=>bytes(k,v)>limits.item))throw Error('Sync quota exceeded');
-  return {set:Object.fromEntries(Object.entries(records).filter(([k,v])=>JSON.stringify(existing[k])!==JSON.stringify(v))),remove:Object.keys(existing).filter(k=>k.startsWith(PREFIX)&&!Object.hasOwn(records,k))};
+  return {set:Object.fromEntries(Object.entries(records).filter(([k,v])=>JSON.stringify(existing[k])!==JSON.stringify(v))),remove:Object.keys(existing).filter(k=>k.startsWith(PREFIX)&&!k.startsWith(TOMBSTONE)&&!Object.hasOwn(records,k))};
 }
 export function createStorage(api){
   const local=api.local,sync=api.sync;
   async function saveState(state){
-    const data=normalize(state);
+    let data=normalize(state);
     try{await local.set({[BACKUP]:data,[PENDING]:true});}catch{return 'memory';}
     try{
-      const records=encode(data),existing=await sync.get(null);
+      const existing=await sync.get(null);
+      data=normalize({...data,noteTombstones:mergeNoteTombstones(data.noteTombstones,readTombstones(existing))});
+      await local.set({[BACKUP]:data});
+      const records=encode(data);
       const limits={total:sync.QUOTA_BYTES??102400,item:sync.QUOTA_BYTES_PER_ITEM??8192,keys:sync.MAX_ITEMS??512};
       const changes=plan(records,existing,limits);
       if(Object.keys(changes.set).length)await sync.set(changes.set);
@@ -99,7 +109,7 @@ export function createStorage(api){
   }
   async function loadState(){
     let l={};try{l=await local.get([BACKUP,PENDING,KEY,KEY+'.fallback']);}catch{}
-    if(l[PENDING]&&l[BACKUP])return {state:normalize(l[BACKUP]),mode:'local'};
+    if(l[PENDING]&&l[BACKUP]){let state=normalize(l[BACKUP]);try{state=normalize({...state,noteTombstones:mergeNoteTombstones(state.noteTombstones,readTombstones(await sync.get(null)))});await local.set({[BACKUP]:state});}catch{}return {state,mode:'local'};}
     if(!l[BACKUP]&&l[KEY+'.fallback']&&l[KEY]){const state=normalize(l[KEY]);return {state,mode:await saveState(state)};}
     try{
       const s=await sync.get(null);
