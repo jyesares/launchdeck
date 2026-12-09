@@ -1,3 +1,4 @@
+import {mergeStateChanges} from './storage-merge.mjs';
 import {normalizeWidgetData} from './widget-data.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {normalizeLayout} from './widget-layout.mjs';
@@ -90,11 +91,12 @@ export function plan(records,existing,limits={total:102400,item:8192,keys:512}){
 }
 export function createStorage(api){
   const local=api.local,sync=api.sync;
-  async function saveState(state){
+  async function saveState(state,baseline){
     let data=normalize(state);
     try{await local.set({[BACKUP]:data,[PENDING]:true});}catch{return 'memory';}
     try{
       const existing=await sync.get(null);
+      if(baseline&&existing[META])data=normalize(mergeStateChanges(normalize(baseline),data,decode(existing)));
       data=normalize({...data,noteTombstones:mergeNoteTombstones(data.noteTombstones,readTombstones(existing))});
       await local.set({[BACKUP]:data});
       const records=encode(data);
