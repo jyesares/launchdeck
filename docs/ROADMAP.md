@@ -13,7 +13,8 @@ CI/CD remains intentionally out of scope.
 | 7 | Optional Windows agent and external application links | Merged; native experiment subsequently retired |
 | 7.1 | Web prompt actions, bookmark explorer and fixed desktops | Merged |
 | 8 | Cross-platform sync and native-agent retirement | Merged |
-| 9 | Dynamic desktops, widget architecture, UX/UI and accessibility | In progress |
+| 9 | Dynamic desktops, widget architecture, UX/UI and accessibility | Paused for 9.A |
+| 9.A | Storage & Sync audit, capacity, recovery and diagnostics | In progress |
 | 9.1 | Internationalization (i18n) and language preferences | Planned |
 | 10 | Public distribution | Planned |
 
@@ -48,6 +49,10 @@ Owner confirmed all 12 dynamic desktop manual checks in Opera, including migrati
 ### Quick Access consolidation
 
 Replace the three link widgets with a single Quick Access widget. Keep the universal launcher as the only search input. Preserve pinned records and browser-owned bookmarks; frequent sites remain browser-derived. Migrate legacy placements deterministically to the first visible link widget's desktop (or first assigned if all are hidden), preserving unrelated widgets and desktops. Do not automatically assign Quick Access if all three old widgets were detached. Add inline folder navigation, grid/list views, folder shortcuts and launcher folder results. Validate migration, keyboard navigation, storage and cross-device behavior before removing legacy UI. Native bookmark mutations must be explicit; pin ordering must not silently reorder browser bookmarks.
+
+## Phase 9.A Storage & Sync
+
+Measure current bytes and keys before changing the format. Preserve existing data, local recovery and zero infrastructure. Validate self-write notifications, independent edits, offline reconnect, quota limits and deletion growth. Add storage diagnostics and backup/export before migration. No automatic purge or tombstone expiry until a bounded policy and its offline limitations are documented and tested. Resume UX/UI after validation. Owner confirmed 79 automated tests and seven Opera persistence checks before this audit; Chrome self-write notification regression remains under validation.
 
 ## Phase 9.1 internationalization
 
