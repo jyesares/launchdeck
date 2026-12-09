@@ -1,3 +1,4 @@
+import {samePersistedState} from './storage-compare.mjs';
 import {createColorPicker} from './ui/index.mjs';
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
 import {normalizeColor,resultAppearance} from './launcher-appearance.mjs';
@@ -30,7 +31,7 @@ let storageMode = result.mode;
 let saveQueue = Promise.resolve();
 let persistedBaseline = structuredClone(result.baseline??state);
 let pendingSaves=0,remoteNoticeTimer,remoteChecking=false,remoteAgain=false;
-const sameState=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sameState=samePersistedState;
 function safeToRefresh(){return storageMode==='sync'&&!pendingSaves&&sameState(state,persistedBaseline)&&!document.querySelector('dialog[open],.pointer-sorting,.note-editor-host:not([hidden]) :focus')&&[document.body,document.documentElement,null].includes(document.activeElement);}
 function showRemoteNotice(){const node=$('#storage-status');if(document.querySelector('#sync-refresh'))return;const button=document.createElement('button');button.id='sync-refresh';button.className='subtle';button.textContent='Refresh changes';button.onclick=async()=>{await saveQueue;if(storageMode!=='sync'||pendingSaves||!sameState(state,persistedBaseline)){window.alert('Finish saving local changes before refreshing.');return;}location.reload();};node.after(button);}
 function scheduleRemoteCheck(){clearTimeout(remoteNoticeTimer);remoteNoticeTimer=setTimeout(checkRemote,450);}
