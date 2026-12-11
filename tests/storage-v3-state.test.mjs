@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {planStateChanges,readStateRecords} from '../apps/browser-extension/src/storage-v3-state.mjs';
+test('state adapter round trip preserves ordering and settings',()=>{const state={tasks:[{id:'b',title:'B'},{id:'a',title:'A'}],preferredAction:'g'};const {set}=planStateChanges({},state,{});assert.deepEqual(readStateRecords(set).tasks,state.tasks);assert.equal(readStateRecords(set).preferredAction,'g');});
+test('deleting last note removes its only record',()=>{const state={notes:[{id:'a',title:'A'}]};const {set}=planStateChanges({},state,{});assert.deepEqual(planStateChanges(state,{notes:[]},set),{set:{},remove:['ld3.n.a']});});
+test('stale edits cannot recreate absent records',()=>{assert.deepEqual(planStateChanges({notes:[{id:'a',title:'A'}]},{notes:[{id:'a',title:'B'}]},{}),{set:{},remove:[]});});
