@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {assignRanks,sortRanked,settingsDelta} from '../apps/browser-extension/src/storage-order.mjs';
+test('insertions preserve existing ranks',()=>{const old=assignRanks(['a','b']);const next=assignRanks(['x','a','y','b','z'],old);assert.equal(next.a,old.a);assert.equal(next.b,old.b);assert.deepEqual(sortRanked(Object.entries(next).map(([id,rank])=>({id,rank}))).map(r=>r.id),['x','a','y','b','z']);});
+test('reorder and deletion preserve requested order',()=>{const old=assignRanks(['a','b','c']);const next=assignRanks(['c','a'],old);assert.ok(next.c<next.a);assert.equal(Object.hasOwn(next,'b'),false);});
+test('unchanged ordering produces unchanged ranks',()=>{const old=assignRanks(['a','b']);assert.deepEqual(assignRanks(['a','b'],old),old);});
+test('settings delta excludes collections and obsolete retention',()=>{assert.deepEqual(settingsDelta({preferredAction:'a',notes:[]},{preferredAction:'b',notes:[{}],noteTrashRetention:7}),{preferredAction:'b'});});
