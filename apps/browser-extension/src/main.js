@@ -1,4 +1,4 @@
-import {samePersistedState} from './storage-compare.mjs';
+import {sameV3State as samePersistedState} from './storage-compare.mjs';
 import {createColorPicker} from './ui/index.mjs';
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
 import {normalizeColor,resultAppearance} from './launcher-appearance.mjs';
@@ -8,7 +8,7 @@ import {createWidgetData} from './widget-data.mjs';
 import {widgets,mountRegisteredWidgets,initializeWidgets} from './widget-registry.mjs';
 import {normalizeWorkspaces} from './workspaces.mjs';
 import {mountWidgets} from './widget-editor.mjs';
-import { loadState, saveState, storageUsage, readSyncedState } from './storage.js';
+import { loadState, saveState, storageUsage, readSyncedState, initialize } from './storage.js';
 import {catalogApps,normalizeApps} from './protocol-apps.mjs';
 import { parseAliases, resolve, externalUrl, expandExternal, templateExample, customStaticUrl, approvedAppUrl, approvedLaunch } from './launcher.mjs';
 import { buildTemplate, candidates } from './action-builder.mjs';
@@ -25,7 +25,13 @@ $('#search-input').value='';
 focusLauncherOnOpen();
 
 mountRegisteredWidgets($('#widget-grid'));
-const result = await loadState();
+let result = await loadState();
+if(result.mode==='uninitialized'&&navigator.onLine!==false){
+  if(window.confirm('Initialize LaunchDeck Storage v3? Existing v2 data will be retained but not imported.')){
+    try{await initialize();result=await loadState();}
+    catch(error){console.warn('Storage initialization failed',error);window.alert(error.message);}
+  }
+}
 let state = result.state;
 let storageMode = result.mode;
 let saveQueue = Promise.resolve();
@@ -36,7 +42,7 @@ function safeToRefresh(){return storageMode==='sync'&&!pendingSaves&&sameState(s
 function showRemoteNotice(){const node=$('#storage-status');if(document.querySelector('#sync-refresh'))return;const button=document.createElement('button');button.id='sync-refresh';button.className='subtle';button.textContent='Refresh changes';button.onclick=async()=>{await saveQueue;if(storageMode!=='sync'||pendingSaves||!sameState(state,persistedBaseline)){window.alert('Finish saving local changes before refreshing.');return;}location.reload();};node.after(button);}
 function scheduleRemoteCheck(){clearTimeout(remoteNoticeTimer);remoteNoticeTimer=setTimeout(checkRemote,450);}
 async function checkRemote(){if(remoteChecking){remoteAgain=true;return;}if(pendingSaves){scheduleRemoteCheck();return;}remoteChecking=true;try{const remote=await readSyncedState();if(!remote||sameState(remote,state)){document.querySelector('#sync-refresh')?.remove();return;}if(safeToRefresh()&&document.visibilityState==='hidden'){location.reload();return;}showRemoteNotice();}catch{showRemoteNotice();}finally{remoteChecking=false;if(remoteAgain){remoteAgain=false;scheduleRemoteCheck();}}}
-chrome.storage.onChanged.addListener((changes,area)=>{if(area==='sync'&&Object.keys(changes).some(k=>k.startsWith('launchdeck.v2.')))scheduleRemoteCheck();});
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='sync'&&Object.keys(changes).some(k=>k.startsWith('ld3.')))scheduleRemoteCheck();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&document.querySelector('#sync-refresh'))scheduleRemoteCheck();});
 const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const safeUrl = candidate => { try { const u = new URL(candidate); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
@@ -45,7 +51,7 @@ const favicon = url => { try { return new URL(url).origin + '/favicon.ico'; } ca
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const status = async mode => {
   const node=$('#storage-status');
-  const label=mode==='sync'?'Chrome Sync':mode==='local'?'Saved locally':'Not saved';
+  const label=mode==='sync'?'Chrome Sync':mode==='uninitialized'?'Storage not initialized':'Not saved';
   node.textContent=label;
   const usage=await storageUsage();
   if(usage.sync!==null)node.textContent=label+' · '+(usage.sync/1024).toFixed(1)+' / '+(usage.limit/1024).toFixed(0)+' KiB';
@@ -57,12 +63,15 @@ function persist() {
   pendingSaves++;
   saveQueue = saveQueue.catch(() => {}).then(async () => {
     try {
+      if(storageMode==='uninitialized')throw Error('Initialize storage before saving');
       storageMode = await saveState(snapshot,persistedBaseline);
       if(storageMode==='sync')persistedBaseline=snapshot;
     } catch(error) {
       storageMode='memory';
       console.warn('Changes not confirmed by storage',error);
       status(storageMode);
+      const node=$('#storage-status');
+      node.title=error.message;
       return storageMode;
     }
     status(storageMode);
