@@ -55,7 +55,20 @@ status(storageMode);
 function persist() {
   const snapshot = structuredClone(state);
   pendingSaves++;
-  saveQueue = saveQueue.catch(() => {}).then(async () => { storageMode = await saveState(snapshot,persistedBaseline); if(storageMode==='sync')persistedBaseline=snapshot; status(storageMode); scheduleRemoteCheck(); }).finally(()=>{pendingSaves--;});
+  saveQueue = saveQueue.catch(() => {}).then(async () => {
+    try {
+      storageMode = await saveState(snapshot,persistedBaseline);
+      if(storageMode==='sync')persistedBaseline=snapshot;
+    } catch(error) {
+      storageMode='memory';
+      console.warn('Changes not confirmed by storage',error);
+      status(storageMode);
+      return storageMode;
+    }
+    status(storageMode);
+    scheduleRemoteCheck();
+    return storageMode;
+  }).finally(()=>{pendingSaves--;});
   return saveQueue;
 }
 const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});
