@@ -1,2 +1,2 @@
-import {createStorage} from './storage-v2.mjs';
-export const {loadState,saveState,storageUsage,readSyncedState}=createStorage(chrome.storage);
+import {createV3Storage} from './storage-v3-adapter.mjs';
+export const {loadState,initialize,saveState,storageUsage,readSyncedState}=createV3Storage(chrome.storage);
