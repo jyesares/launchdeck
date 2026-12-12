@@ -1,3 +1,4 @@
+import {createWriteGate} from './write-gate.mjs';
 import {sameV3State as samePersistedState} from './storage-compare.mjs';
 import {createColorPicker} from './ui/index.mjs';
 import {HISTORY_KEY,queryKey,recordChoice,candidateKey} from './launcher-preferences.mjs';
@@ -34,6 +35,7 @@ if(result.mode==='uninitialized'&&navigator.onLine!==false){
 }
 let state = result.state;
 let storageMode = result.mode;
+const writeGate=createWriteGate({initialized:storageMode==='sync'});
 let saveQueue = Promise.resolve();
 let persistedBaseline = structuredClone(result.baseline??state);
 let pendingSaves=0,remoteNoticeTimer,remoteChecking=false,remoteAgain=false;
@@ -58,23 +60,34 @@ const status = async mode => {
   node.title=usage.local===null?'Storage usage unavailable':'Local storage: '+usage.local+' bytes. Sync usage includes all extension keys.';
 };
 status(storageMode);
+function freezeWrites(reason){
+  writeGate.freeze(reason);
+  storageMode='memory';
+  const node=$('#storage-status');
+  node.textContent=reason==='offline'?'Offline · Read only':'Not saved · Read only';
+  if(document.querySelector('#storage-reload'))return;
+  const button=document.createElement('button');
+  button.id='storage-reload';button.className='subtle';button.textContent='Reload storage';
+  button.onclick=async()=>{if(navigator.onLine===false)return;await saveQueue;if(window.confirm('Reload saved data? Unsaved changes in this tab will be discarded.'))location.reload();};
+  node.after(button);
+}
+window.addEventListener('offline',()=>freezeWrites('offline'));
+if(!writeGate.canWrite())freezeWrites(writeGate.reason);
 function persist() {
   const snapshot = structuredClone(state);
   pendingSaves++;
   saveQueue = saveQueue.catch(() => {}).then(async () => {
     try {
-      if(storageMode==='uninitialized')throw Error('Initialize storage before saving');
-      storageMode = await saveState(snapshot,persistedBaseline);
+      storageMode = await writeGate.write(()=>saveState(snapshot,persistedBaseline));
       if(storageMode==='sync')persistedBaseline=snapshot;
     } catch(error) {
-      storageMode='memory';
+      freezeWrites(writeGate.reason??'failed');
       console.warn('Changes not confirmed by storage',error);
-      status(storageMode);
       const node=$('#storage-status');
       node.title=error.message;
       return storageMode;
     }
-    status(storageMode);
+    if(writeGate.canWrite())status(storageMode);else freezeWrites(writeGate.reason);
     scheduleRemoteCheck();
     return storageMode;
   }).finally(()=>{pendingSaves--;});
