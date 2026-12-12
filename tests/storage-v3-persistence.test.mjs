@@ -37,3 +37,43 @@ test('v3 persistence does not recreate a remotely deleted record',async()=>{
  await store.saveState({notes:[{id:'a',body:'edited'}]},{notes:[{id:'a',body:'old'}]});
  assert.deepEqual(calls,[]);
 });
+
+test('v3 initialization is explicit and preserves unrelated keys',async()=>{
+ const data={foreign:42};
+ const sync={async get(){return structuredClone(data);},async set(values){Object.assign(data,values);}};
+ const store=createV3Persistence(sync,{online:()=>true});
+ assert.equal(await store.readSyncedState(),null);
+ assert.deepEqual(data,{foreign:42});
+ await store.initialize({notes:[{id:'a',body:'text'}]});
+ assert.equal(data.foreign,42);
+ assert.equal((await store.readSyncedState()).notes[0].id,'a');
+ await assert.rejects(store.initialize({}),/already exists/);
+});
+test('v3 initialization rejects incomplete namespaces',async()=>{
+ const sync={async get(){return {'ld3.n.a':{r:1,v:{id:'a'}}};}};
+ const store=createV3Persistence(sync,{online:()=>true});
+ await assert.rejects(store.initialize({}),/incomplete/);
+});
+test('v3 initialization checks quota before writing',async()=>{
+ const sync={QUOTA_BYTES:1,async get(){return {};},async set(){assert.fail('unexpected write');}};
+ const store=createV3Persistence(sync,{online:()=>true});
+ await assert.rejects(store.initialize({}),/quota/);
+});
+test('v3 partial write reports observed state without automatic retry',async()=>{
+ const old={id:'a',body:'old'},next={id:'b',body:'new'};
+ const data={[META]:{version:3},[recordKey('notes','a')]:{r:1024,v:old}};
+ let writes=0;
+ const sync={async get(){return structuredClone(data);},async set(values){writes++;Object.assign(data,values);},async remove(){throw Error('remove failed');}};
+ const store=createV3Persistence(sync,{online:()=>true});
+ await assert.rejects(store.saveState({notes:[next]},{notes:[old]}),error=>{
+  assert.equal(error.code,'SYNC_WRITE_UNCERTAIN');
+  assert.deepEqual(error.syncedState.notes.map(n=>n.id).sort(),['a','b']);
+  return true;
+ });
+ assert.equal(writes,1);
+});
+test('v3 offline initialization never writes',async()=>{
+ const sync={async get(){assert.fail('unexpected read');}};
+ const store=createV3Persistence(sync,{online:()=>false});
+ await assert.rejects(store.initialize({}),/Offline/);
+});
