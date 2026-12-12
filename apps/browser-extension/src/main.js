@@ -36,6 +36,7 @@ if(result.mode==='uninitialized'&&navigator.onLine!==false){
 let state = result.state;
 let storageMode = result.mode;
 const writeGate=createWriteGate({initialized:storageMode==='sync'});
+const canWrite=()=>writeGate.canWrite();
 let saveQueue = Promise.resolve();
 let persistedBaseline = structuredClone(result.baseline??state);
 let pendingSaves=0,remoteNoticeTimer,remoteChecking=false,remoteAgain=false;
@@ -93,7 +94,7 @@ function persist() {
   }).finally(()=>{pendingSaves--;});
   return saveQueue;
 }
-const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal});
+const links=createLinkService({$,state,el,id,safeUrl,displayHost,favicon,persist,showModal,canWrite});
 let launcherProviders;
 let suggestions=[], selectedSuggestion=0;
 const appStorage=await chrome.storage.local.get(['protocolApps','removedProtocolApps']);
@@ -145,7 +146,7 @@ function renderActions() {
   for (const action of state.actions) {
     const button = el('button','engine'+(state.preferredAction === action.id ? ' active' : ''),action.name);
     button.type = 'button'; button.title = action.name + ' (' + action.alias + ')';
-    button.addEventListener('click', () => { state.preferredAction = action.id; renderActions(); updateHint(); persist(); $('#search-input').focus(); });
+    button.addEventListener('click', () => { if(!canWrite())return; state.preferredAction = action.id; renderActions(); updateHint(); persist(); $('#search-input').focus(); });
     root.append(button);
   }
 }
@@ -242,6 +243,7 @@ function editAction(existing = null, defaults = {}, onSaved = ()=>{}) {
     const error = validateAction(data, existing?.id); if (error) return error;
     if(!['','always','number','ticket'].includes(data.pattern.trim()))return 'Choose a valid suggestion pattern.';
     const updated = {id:existing?.id || id(),name:data.name.trim(),alias:parseAliases(data.alias).join(', '),template:data.template.trim(),pattern:data.pattern.trim(),color:normalizeColor(data.color)};
+    if(!canWrite())return 'Storage is read-only';
     state.actions = existing ? state.actions.map(a => a.id === existing.id ? updated : a) : [...state.actions,updated];
     renderActions(); updateHint(); persist(); onSaved();
   }, true);
@@ -287,7 +289,7 @@ function manageActions() {
     details.append(el('strong','',action.name+' · '+action.alias),el('small','',action.template));
     const edit = el('button','subtle','Edit'); edit.type='button'; edit.addEventListener('click',()=>editAction(action,{},refreshList));
     const remove = el('button','subtle danger','Delete'); remove.type='button'; remove.disabled=state.actions.length===1;
-    remove.addEventListener('click',()=>{state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();refreshList();});
+    remove.addEventListener('click',()=>{if(!canWrite())return;state.actions=state.actions.filter(a=>a.id!==action.id);if(state.preferredAction===action.id)state.preferredAction=state.actions[0].id;renderActions();updateHint();persist();refreshList();});
     row.append(details,edit,remove); list.append(row);
   }
   list.scrollTop=scroll;
@@ -319,13 +321,13 @@ $('#search-input').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();launch(suggestions[selectedSuggestion],true);}
 });
 $('#search-form').addEventListener('submit',event=>{event.preventDefault();launch(suggestions[selectedSuggestion]);});
-initializeWidgets($('#widget-grid'),{state,el,id,persist,getStorageMode:()=>storageMode});
+initializeWidgets($('#widget-grid'),{state,el,id,persist,getStorageMode:()=>storageMode,canWrite});
 function clock(){ $('#clock').textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date()); }
 clock();setInterval(clock,30000);
-const workspaceNavigation=mountWidgets({getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{state.workspaces=workspaces;return persist();}});
+const workspaceNavigation=mountWidgets({canWrite,getWorkspaces:()=>normalizeWorkspaces(state.workspaces,state.layout),saveWorkspaces:workspaces=>{if(!canWrite())return;state.workspaces=workspaces;return persist();}});
 renderActions();updateHint();
 focusLauncherOnOpen();
-launcherProviders=createLauncherProviders(widgets,widget=>({storage:createWidgetData(state,widget.id,persist),...(widget.legacy?{state,persist,el,id,getStorageMode:()=>storageMode}:{}),reveal:()=>workspaceNavigation.revealWidget(widget.id),root:document.querySelector('[data-widget="'+widget.id+'"]')}));
+launcherProviders=createLauncherProviders(widgets,widget=>({storage:createWidgetData(state,widget.id,persist),...(widget.legacy?{state,persist,el,id,getStorageMode:()=>storageMode,canWrite}:{}),reveal:()=>workspaceNavigation.revealWidget(widget.id),root:document.querySelector('[data-widget="'+widget.id+'"]')}));
 await links.initialize();
 const nativeButton=el('button','subtle','Apps');nativeButton.type='button';const manageActionsButton=$('#manage-engines');const managementGroup=document.createElement('div');managementGroup.style.display='flex';managementGroup.style.alignItems='center';managementGroup.style.gap='8px';managementGroup.style.marginLeft='auto';managementGroup.style.flexWrap='wrap';manageActionsButton.before(managementGroup);managementGroup.append(nativeButton,manageActionsButton);
 async function manageApps(){
